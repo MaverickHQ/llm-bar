@@ -1,0 +1,1 @@
+{"t":"card","card":{"id":"answer","type":"answer","class":"show","lines":["To King's Cross St Pancras:","453 in 4 min, then 12 min walk"],"tone":"","stale":false,"template":false,"expires":1793470610,"actions":[{"id":"more","verb":"act","label":"Tell me more?"},{"id":"done","verb":"ack","label":"OK"}]}}

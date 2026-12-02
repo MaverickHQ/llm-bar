@@ -1,0 +1,6 @@
+# want 6: llm.providers.minimax.key: never in the app's file
+[app]
+name = "demo"
+
+[llm.providers.minimax]
+key = "mm-key-pasted-into-the-app-0000"

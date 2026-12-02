@@ -1,0 +1,6 @@
+# want 6: policy.expire.arrivals: "0s" isn't above 0
+[app]
+name = "demo"
+
+[policy]
+expire = { default = "15m", arrivals = "0s" }

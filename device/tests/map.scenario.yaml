@@ -1,0 +1,56 @@
+# The map theme in the emulator (seam S1-14, task 3.7, D28): the start, board and leave scenes
+# (testdata/screens), played through the app core by the demo build (device/main/ui/ui_demo.c), drawn by the
+# map painter with Montserrat 20 and 14, each against its golden. Then a tap at each action's centre gives its
+# verb in the serial log. The kit's lint can't see a canvas (D25), so the taps check the targets instead.
+#   lcd349 scenario device/tests/map.scenario.yaml          (or TestUIMapTheme, with LLMBAR_EMUTEST=1)
+# A PWR hold steps the scenes' theme (platform, tracker, map), and a BOOT hold plays the next scene:
+# off, start, board, board-selected, leave, ...
+# The centres are the targets' in the host goldens (device/test_host/goldens/platform/<scene>.txt), which are
+# the same in every theme (test_ui_targets_same_in_every_theme): a target at dot (x, y), w x h, is tapped at
+# panel pixel (4 (x + w / 2) + 2, 4 (y + h / 2) + 2), rounding down.
+# The clock is the scenes' morning, 07:42 GMT, so the clock cells read as the host goldens' do.
+name: map
+run: { clock: "2026-11-02T07:42:00Z", usb: true }
+steps:
+  - wait: { log: "ui-demo: showing board$" }
+  - press: { button: pwr, ms: 1200 }
+  - wait: { log: "ui-demo: theme tracker$" }
+  - press: { button: pwr, ms: 1200 }
+  - wait: { log: "ui-demo: theme map$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing off in map$" }
+  # start: 30 min 12,29 41x14; 1 h 55,29 30x14; 90 min 87,29 41x14; 2 h 130,29 30x14
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing start in map$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/map-start.png
+  - touch: { tap: [130, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:30m"' }
+  - touch: { tap: [282, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:1h"' }
+  - touch: { tap: [430, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:90m"' }
+  - touch: { tap: [582, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:2h"' }
+  # board: +15 92,29 22x14; Mute 115,29; End 138,29
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing board in map$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/map-board.png
+  - touch: { tap: [414, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"extend"' }
+  - touch: { tap: [506, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"mute"' }
+  - touch: { tap: [598, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"end"' }
+  # leave: I'm going 58,29 53x14; Dismiss 113,29 47x14
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing board-selected in map$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing leave in map$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/map-leave.png
+  - touch: { tap: [338, 146] }
+  - wait: { log: 'sent .*"card":"board:453","action":"going"' }
+  - touch: { tap: [546, 146] }
+  - wait: { log: 'sent .*"verb":"ack","card":"board:453"' }

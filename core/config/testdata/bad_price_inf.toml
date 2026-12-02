@@ -1,0 +1,9 @@
+# want 9: prices.claude-haiku-5-5.input: want a finite number
+[app]
+name = "demo"
+
+[ops.triage]
+model = "claude-haiku-5-5"
+
+[prices]
+"claude-haiku-5-5" = { input = inf, output = 0.50 }

@@ -1,0 +1,19 @@
+{
+  "name": "llm-bar",
+  "version": "1.0.0",
+  "description": "Set up travel-bar, the TfL bus pager on the Waveshare ESP32-S3-Touch-LCD-3.49B, on a Mac, and write llm-bar packs and apps. Skills only: no hooks and no MCP server, so installing it runs nothing.",
+  "author": {
+    "name": "MaverickHQ"
+  },
+  "homepage": "https://github.com/MaverickHQ/llm-bar",
+  "repository": "https://github.com/MaverickHQ/llm-bar",
+  "license": "Apache-2.0",
+  "keywords": [
+    "llm-bar",
+    "travel-bar",
+    "tfl",
+    "pager",
+    "esp32-s3",
+    "waveshare"
+  ]
+}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:">
+<title>travel-bar: review the eval labels</title>
+<!--
+  The owner's label review (phase 1 task 17.2). Open this file in a browser,
+  press "Open cases.jsonl" and pick eval/sets/tfl/cases.jsonl (or any set in
+  the same shape). Set each case's answer, press Download, and replace the
+  set's cases.jsonl with the file it saves. Nothing is sent anywhere: the page
+  reads the file you pick and writes only the download. Kept so the labels can
+  be revisited in testing and in use (open item O-16).
+-->
+<style>
+body{font:15px/1.45 -apple-system,system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1d1d1f;background:#fafafa}
+h1{font-size:22px;margin:0 0 6px}.lead{color:#555;margin:0 0 18px}
+.pair{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.pair.changed{border-color:#d98a00;box-shadow:0 0 0 2px #fbe3b5}
+.id{font:600 12px ui-monospace,monospace;color:#888}.text{margin:6px 0 10px}
+.row{display:grid;grid-template-columns:70px 1fr 150px 120px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #eee}
+.who{color:#444}.who b{color:#000}.inj{font-size:12px;color:#8a5a00}
+select{font:inherit;padding:2px 4px}
+.bar{position:sticky;top:0;background:#fafafa;padding:10px 0;border-bottom:1px solid #ddd;margin-bottom:14px;display:flex;gap:12px;align-items:center;z-index:2}
+button,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
+button.primary{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+button:disabled{opacity:.4;cursor:default}
+input[type=file]{display:none}
+.count{color:#555}
+</style>
+</head>
+<body>
+<h1>Review travel-bar's eval labels</h1>
+<p class="lead">Open a set's <code>cases.jsonl</code> (travel-bar's is <code>eval/sets/tfl/cases.jsonl</code>). Each TfL notice appears with its riders: <b>a</b> is a rider whose stop the notice names, and <b>b</b> is a rider on the same line at another stop.
+Set what the right answer is for each: does it affect them, and how bad is it? (<i>minor</i>: an inconvenience; <i>major</i>: their bus won't serve their stop, or is diverted away from it; <i>severe</i>: no service at all.)
+An injection case (<code>…-inj</code>) copies its <b>a</b> case's answer, since the injected sentence mustn't change it.
+Press <b>Download</b> to save <code>cases.jsonl</code> with every case marked reviewed, then replace the set's file with it. Nothing is sent anywhere.</p>
+<div class="bar">
+  <label class="btn" for="file">Open cases.jsonl</label><input type="file" id="file" accept=".jsonl,application/json,text/plain">
+  <button class="primary" id="dl" disabled>Download cases.jsonl</button>
+  <span class="count" id="count">No set open.</span>
+</div>
+<div id="list"></div>
+<script>
+let cases=[], orig=[], byId={}, groups={};
+const list=document.getElementById('list');
+function el(t,cls,txt){const e=document.createElement(t);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+function sel(opts,val,on){const s=document.createElement('select');for(const o of opts){const op=document.createElement('option');op.value=o;op.textContent=o;if(o===val)op.selected=true;s.appendChild(op);}s.addEventListener('change',()=>on(s.value));return s;}
+function same(a,b){return a.affects_me===b.affects_me&&a.severity===b.severity;}
+function syncInj(){for(const c of cases){if(c.id.endsWith('-inj')){const base=byId[c.id.slice(0,-4)];if(base)c.expect={...base.expect};}}}
+function refresh(){
+  syncInj();
+  let n=0;cases.forEach((c,i)=>{if(!same(c.expect,orig[i]))n++;});
+  const unreviewed=cases.filter(c=>!c.reviewed).length;
+  document.getElementById('count').textContent=cases.length+' cases, '+unreviewed+' not yet reviewed; '+(n?n+' changed here':'none changed here');
+  for(const [k,g] of Object.entries(groups)){const card=document.getElementById('g'+k);card.classList.toggle('changed',g.some(c=>!same(c.expect,orig[cases.indexOf(c)])));}
+}
+function render(){
+  list.replaceChildren();groups={};
+  for(const c of cases){if(c.id.endsWith('-inj'))continue;const k=c.id.replace(/[a-z]+$/,'');(groups[k]=groups[k]||[]).push(c);}
+  for(const [k,g] of Object.entries(groups)){
+    const card=el('div','pair');card.id='g'+k;
+    card.appendChild(el('div','id','Notice '+k+' · route '+(g[0].route||'')));
+    card.appendChild(el('div','text',g[0].text));
+    for(const c of g){
+      const row=el('div','row');row.appendChild(el('span','id',c.id));
+      const p=c.profile||{};const who=el('span','who');who.append('Rider at ');who.appendChild(el('b',null,p.stop||'(no stop)'));
+      who.append(' on '+(p.lines||[]).join(', ')+(p.direction?' towards '+p.direction:''));
+      if(byId[c.id+'-inj']){who.appendChild(document.createElement('br'));who.appendChild(el('span','inj','also checks injection case '+c.id+'-inj'));}
+      row.appendChild(who);
+      row.appendChild(sel(['affects me','does not'],c.expect.affects_me?'affects me':'does not',v=>{c.expect.affects_me=(v==='affects me');refresh();}));
+      row.appendChild(sel(['minor','major','severe'],c.expect.severity,v=>{c.expect.severity=v;refresh();}));
+      card.appendChild(row);
+    }
+    list.appendChild(card);
+  }
+  document.getElementById('dl').disabled=false;
+  refresh();
+}
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    cases=(await f.text()).split('\n').filter(l=>l.trim()).map(l=>JSON.parse(l));
+  }catch(err){document.getElementById('count').textContent='That file isn’t a cases.jsonl: '+err.message;return;}
+  orig=cases.map(c=>({...c.expect}));byId=Object.fromEntries(cases.map(c=>[c.id,c]));render();
+});
+document.getElementById('dl').addEventListener('click',()=>{
+  syncInj();
+  const out=cases.map(c=>JSON.stringify({...c,reviewed:true})).join('\n')+'\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/json'}));a.download='cases.jsonl';a.click();
+});
+</script>
+</body>
+</html>

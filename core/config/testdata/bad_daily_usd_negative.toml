@@ -1,0 +1,6 @@
+# want 6: budget.daily_usd: want more than 0
+[app]
+name = "demo"
+
+[budget]
+daily_usd = -5.0

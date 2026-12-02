@@ -1,0 +1,116 @@
+# The fixed list of URLs that tools/capture fetches (task 1.3, design
+# §Architecture). It's the only program allowed to fetch at fixture time, and
+# no URL comes from its command line: `go run ./tools/capture -set <set>`,
+# from the repository's root.
+#
+# Each entry:
+#   url    what to GET; nothing else is sent but a User-Agent, and no key.
+#   out    where the body goes, relative to the repository's root, written
+#          as it came. {n} is the fetch's number (1, 2, …) and {date} the
+#          time it was fetched, UTC. Each directory written gets a
+#          captured.toml: when each file was fetched, its HTTP status and its
+#          sha256.
+#   times  how many fetches (default 1), every apart (default "30s").
+#
+# The example stop is Oxford Circus, 490000173RC (R13.3), and the lines are
+# the example app's, 453 and 88. 940GZZLUKSX is King's Cross St Pancras
+# Underground station.
+
+# Set fixtures: testdata/, for the packs' and the firmware's tests.
+[[fixtures]]
+url   = "https://api.tfl.gov.uk/StopPoint/490000173RC/Arrivals"
+out   = "testdata/tfl/arrivals_{n}.json"
+times = 3
+every = "30s"
+
+[[fixtures]]
+url = "https://api.tfl.gov.uk/Line/453,88/Status"
+out = "testdata/tfl/line_status.json"
+
+[[fixtures]]
+url = "https://api.tfl.gov.uk/Line/453,88/Disruption"
+out = "testdata/tfl/line_disruption.json"
+
+[[fixtures]]
+url = "https://api.tfl.gov.uk/Line/Mode/bus/Disruption"
+out = "testdata/tfl/mode_bus_disruption.json"
+
+[[fixtures]]
+url = "https://api.tfl.gov.uk/StopPoint/Search/Oxford%20Circus?modes=bus"
+out = "testdata/tfl/stop_search.json"
+
+[[fixtures]]
+url = "https://api.tfl.gov.uk/Journey/JourneyResults/490000173RC/to/940GZZLUKSX"
+out = "testdata/tfl/journey.json"
+
+# The Countdown feed is one JSON array per line, not one JSON value; the
+# device's offline fetcher reads it (R9.6).
+[[fixtures]]
+url = "https://countdown.api.tfl.gov.uk/interfaces/ura/instant_V1?StopCode2=490000173RC&ReturnList=LineName,DestinationName,EstimatedTime"
+out = "testdata/tfl/countdown.json"
+
+[[fixtures]]
+url = "https://api.open-meteo.com/v1/forecast?latitude=51.515&longitude=-0.141&hourly=temperature_2m,precipitation_probability&timezone=Europe%2FLondon&forecast_days=2"
+out = "testdata/openmeteo/hourly.json"
+
+# Set tube: the example profile's tube lines, victoria and central, `go run
+# ./tools/capture -set tube`. They were phase 2's (its task 1.3) until phase
+# 4's task 12.1a recorded them again for its new example lines (decision 40);
+# they're a set of their own so that recording them never records phase 2's
+# stops and vehicle again, which tests take hand-worked values from.
+[[tube]]
+url = "https://api.tfl.gov.uk/Line/victoria,central/Status"
+out = "testdata/tfl/tube_status.json"
+
+[[tube]]
+url = "https://api.tfl.gov.uk/Line/victoria,central/Disruption"
+out = "testdata/tfl/tube_disruption.json"
+
+# Set phase2: phase 2's fixtures (its task 1.3), `go run ./tools/capture -set
+# phase2`. They're a set of their own so that recording them never records
+# set fixtures again: phase 1's tests take hand-worked values from those
+# files, and its ghost series is copied from them.
+[[phase2]]
+url = "https://api.tfl.gov.uk/StopPoint/Search/baker?modes=bus"
+out = "testdata/tfl/stop_search_baker.json"
+
+# 71995 is the example stop's 5-digit code, its smsCode in stop_details.json.
+[[phase2]]
+url = "https://api.tfl.gov.uk/StopPoint/Search/71995?modes=bus"
+out = "testdata/tfl/stop_search_code.json"
+
+# The example stop, and Baker Street Station stop B from the search for baker.
+[[phase2]]
+url = "https://api.tfl.gov.uk/StopPoint/490000173RC,490000011B"
+out = "testdata/tfl/stop_details.json"
+
+# A vehicle that tfl/arrivals_1.json saw, and whose answer had the example
+# stop when it was recorded: LK64EHD, route 139 towards Golders Green.
+[[phase2]]
+url = "https://api.tfl.gov.uk/Vehicle/LK64EHD/Arrivals"
+out = "testdata/tfl/vehicle_arrivals.json"
+
+# Set phase4: phase 4's fixtures (its task 1.6, design D65), `go run
+# ./tools/capture -set phase4`, at the example stop and route only. TfL
+# answers a single stop's id with its parent pair, holding that stop among its
+# children; 490G002520 is that pair's own naptanId, as the first answer gives
+# it (found 2026-11-29). The arrivals with one of the example place's routes
+# absent, arrivals_nothing_due.json, are cut by hand from arrivals_1.json
+# (testdata/README.md), since no live answer lacked one.
+[[phase4]]
+url = "https://api.tfl.gov.uk/StopPoint/490000173RC"
+out = "testdata/tfl/stoppoint_single.json"
+
+[[phase4]]
+url = "https://api.tfl.gov.uk/StopPoint/490G002520"
+out = "testdata/tfl/stoppoint_pair.json"
+
+[[phase4]]
+url = "https://api.tfl.gov.uk/Line/453/StopPoints"
+out = "testdata/tfl/line_stoppoints.json"
+
+# Set eval: the bus disruption texts for triage's eval set (task 10.1,
+# design §Eval set).
+[[eval]]
+url = "https://api.tfl.gov.uk/Line/Mode/bus/Disruption"
+out = "eval/sets/tfl/raw/{date}.json"

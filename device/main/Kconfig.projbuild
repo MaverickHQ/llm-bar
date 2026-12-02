@@ -1,0 +1,27 @@
+menu "llm-bar"
+
+    config LLMBAR_NVS_NS
+        string "NVS namespace for llm-bar's settings and keys"
+        default "llmbar"
+        help
+            Where the firmware keeps its pairing, setup and settings (R9.9).
+            travel-bar is the bar's only firmware, with its own partition
+            table (ADR 0016); an update or a test flash keeps this namespace,
+            so the pairing survives it.
+
+    config LLMBAR_TEST_HOOKS
+        bool "Test hooks: timestamps and @T lines on the serial console (test builds only)"
+        default n
+        help
+            For lane board's measurements (device/main/testhooks/, tasks
+            16.1-16.5). A release build compiles the hooks out. A test build
+            also takes an offline fetch over plain http to any host (F23).
+
+    config LLMBAR_UI_DEMO
+        bool "UI demo: render the fixture render models (emulator scenarios only)"
+        default n
+        help
+            For lane ui's scenarios (device/main/ui/, tasks 9.3-9.5): the
+            firmware renders fixture render models instead of running the link.
+
+endmenu

@@ -1,0 +1,53 @@
+# A valid app, shaped like the example app, with the test pack demo: check
+# exits 0 on it.
+[app]
+name = "demo"
+
+[server]
+listen = "127.0.0.1:0"
+
+[profile]
+timezone    = "Europe/London"
+quiet_hours = "22:30-06:45"
+lines       = ["1", "2"]
+[profile.windows.morning]
+days = "Mon-Fri"
+at   = "07:30-09:00"
+[profile.places.home]
+stop = "STOP-A"
+walk = "4m"
+
+[sources.feed]
+pack  = "demo.feed"
+stop  = "${profile.places.home.stop}"
+lines = "${profile.lines}"
+every = "30s"
+
+[[processors]]
+use  = "demo.step"
+from = "feed"
+walk = "${profile.places.home.walk}"
+
+[ops.triage]
+model    = "claude-opus-5-5"
+effort   = "low"
+per_hour = 20
+
+[policy]
+interrupt = [
+  'c.source == "feed" && c.facts.now && in_window("morning")',
+]
+expire = { default = "15m", feed = "60s" }
+tones  = { max_per_hour = 4 }
+[policy.ceilings]
+feed = "interrupt"
+
+[budget]
+daily_usd = 1.00
+[prices]
+"claude-opus-5-5" = { input = 4.00, output = 20.00, cache_read = 0.20 }
+
+[surface]
+device  = "bar-01"
+screens = ["board"]
+buttons = { "PWR.short" = "next", "BOOT.hold" = "ack" }

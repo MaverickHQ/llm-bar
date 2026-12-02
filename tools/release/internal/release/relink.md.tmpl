@@ -1,0 +1,33 @@
+# Relinking llm-bar's firmware against a changed libssh
+
+llm-bar {{.Version}}'s firmware links libssh {{.Libssh}}, from the ESP-IDF component `david-cermak/libssh`, under the LGPL-2.1: its text is `libssh-mirror/COPYING` in this folder, and `licenses/libssh-COPYING.txt` in llm-bar's archive. This folder is that component exactly as the firmware's build used it: libssh's source, the component's ESP-IDF port, and their build files. llm-bar's own source and build files are public, so you can build the firmware again with a libssh you've changed, and run it on your bar.
+
+## What you need
+
+- ESP-IDF v5.5.6 for the ESP32-S3, installed as its Get Started guide says, with its `export.sh` sourced in your shell.
+- llm-bar's source at this release's tag:
+
+      git clone https://github.com/MaverickHQ/llm-bar
+      cd llm-bar
+      git checkout v{{.Version}}
+
+## Build the firmware with your libssh
+
+1. Unpack this archive outside the clone, and change libssh as you like: its source is in `libssh-mirror/`, and the component's ESP-IDF port in `port/`.
+2. In `device/main/idf_component.yml`, give the `david-cermak/libssh` dependency your folder in place of the registry's version: replace its `version: "=={{.Libssh}}"` line with
+
+       override_path: "/path/to/libssh-{{.Libssh}}"
+
+   and keep its `rules`. The ESP-IDF component manager then builds your folder instead of the one it would fetch.
+3. Build the firmware for the bar, from the clone's root:
+
+       idf.py -C device set-target esp32s3 build
+
+   Its images are in `device/build/`.
+4. Put it on the bar with llm-bar's setup page, which flashes an ESP-IDF build directory too:
+
+       llm-bar setup --firmware device/build
+
+   Use Manage → The bar → Update, and when ESP Web Tools asks whether to erase the bar, answer Keep: the bar keeps its pairing and its Wi-Fi networks. (Or flash it with `idf.py -C device -p <port> flash`, which writes the firmware's images and erases nothing else.)
+
+The firmware you build reports version {{.Release}}, as this release's does.

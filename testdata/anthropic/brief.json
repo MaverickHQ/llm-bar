@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_011FIXTUREbrief0000000001"
+  },
+  "body": {
+    "id": "msg_01FIXTUREbrief0000000001",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-5",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"lines\":[\"453 in 4 and 12 min, 88 in 7 min\",\"Dry until 15:00, then rain likely\",\"No disruption on 453 or 88\"]}"
+      }
+    ],
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "container": null,
+    "usage": {
+      "input_tokens": 905,
+      "cache_creation_input_tokens": 1536,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 1536,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 47,
+      "server_tool_use": null,
+      "service_tier": "standard"
+    }
+  }
+}

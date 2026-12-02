@@ -1,0 +1,8 @@
+# want 4: app.credit: isn't 1 to 64 bytes
+[app]
+name   = "demo"
+credit = "Powered by an exceedingly long credit line that no bar could ever show"
+
+[sources.feed]
+pack  = "demo.feed"
+every = "30s"

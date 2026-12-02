@@ -1,0 +1,16 @@
+{
+  "first_run": false,
+  "stations": [
+    {"id": "mac", "state": "to_do"},
+    {"id": "tfl", "state": "to_do"},
+    {"id": "ai", "state": "to_do"},
+    {"id": "stops", "state": "to_do"},
+    {"id": "lines", "state": "to_do"},
+    {"id": "look", "state": "to_do"},
+    {"id": "flash", "state": "to_do"},
+    {"id": "wifi", "state": "to_do"},
+    {"id": "pair", "state": "done"},
+    {"id": "login", "state": "to_do"},
+    {"id": "board", "state": "to_do", "facts": {"progress": "waiting"}}
+  ]
+}

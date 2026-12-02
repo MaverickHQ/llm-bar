@@ -1,0 +1,51 @@
+# The skill's example app: your own services' health checks on the bar,
+# with the example pack (packs/health/). Check it with
+#   llm-bar check -c plugin/skills/llm-bar/_example/app.toml
+
+[app]
+name = "watch"
+
+[server]
+listen = "0.0.0.0:2278"
+
+[profile]                       # the owner's own facts; --profile <file> overrides them
+timezone    = "Europe/London"
+quiet_hours = "22:30-07:00"
+[profile.windows.work]
+days = "Mon-Fri"
+at   = "09:00-18:00"
+
+[sources.checks]
+pack     = "health.checks"      # private, llm deny and ceiling interrupt, from the pack
+base_url = "http://127.0.0.1:8080"
+every    = "30s"
+
+[[processors]]
+use   = "health.down"
+from  = "checks"
+after = 2                       # two failing polls in a row before a card
+
+[ops.ask]
+model    = "claude-opus-5-5"
+effort   = "medium"
+per_hour = 10
+tools    = ["health.checks"]
+
+[policy]
+interrupt = [
+  'c.source == "checks" && c.facts.failing_polls >= 4 && in_window("work")',
+]
+expire = { default = "2m" }
+tones  = { max_per_hour = 4 }
+[policy.ceilings]
+checks = "interrupt"
+
+[budget]
+daily_usd = 0.50
+[prices]                        # USD per million tokens; source: Claude API skill table, cached 2026-10-06
+"claude-opus-5-5" = { input = 4.00, output = 20.00, cache_read = 0.20 }
+
+[surface]
+device  = "bar-01"
+screens = ["board", "notice"]
+buttons = { "PWR.short" = "next", "BOOT.hold" = "ack", "PWR.hold" = "snooze:30" }

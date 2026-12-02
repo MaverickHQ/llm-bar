@@ -1,0 +1,8 @@
+# Written by tools/capture (testdata/capture.toml): when each file here was
+# fetched, its HTTP status, its size and its sha256.
+
+['hourly.json']
+captured = 2026-10-31T23:15:45Z
+status = 200
+bytes = 1574
+sha256 = 'f6a96f1428a0d588a34a5e439d46a0a94d5d353ea50be57b1c27b76dc109ee7f'

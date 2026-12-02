@@ -1,0 +1,47 @@
+# Every screen of the firmware's UI (seam S1-14, task 9.3), from the demo build's fixture render
+# models (device/main/ui/ui_demo.c), each against its golden and the kit's lint:
+#   lcd349 scenario device/tests/ui.scenario.yaml
+# The demo draws one model per BOOT press and logs "ui-demo: showing <name>" once it's drawn. A
+# wait after a press looks back to the press, so it can't miss that line (spikes/fetch/RESULTS.md).
+# The goldens were made by this code: the lane's review checks each against design.md.
+# Phase 2 (task 3.7): the screen is one canvas in the look, which the kit's lint can't see (D25), so the lint
+# steps are gone; phase 2's own screens are the scenes' (map.scenario.yaml, and the host goldens, S2-1). The
+# models are phase 1's render models, lines only, drawn in the platform theme.
+name: ui
+run: { clock: "2026-10-31T18:15:00Z", usb: true }
+steps:
+  - wait: { log: "ui-demo: showing board$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/board.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing board-marker$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/board-marker.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing board-stale$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/board-stale.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing board-empty$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/board-empty.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing brief$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/brief.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing notice-stale$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/notice-stale.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing answer$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/answer.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing credits$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/credits.png
+  - press: { button: boot }
+  - wait: { log: "ui-demo: showing pair-again$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/pair-again.png

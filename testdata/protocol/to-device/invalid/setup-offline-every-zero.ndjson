@@ -1,0 +1,1 @@
+{"t":"setup","screens":["board"],"buttons":{},"offline":{"url":"http://127.0.0.1:8080/countdown","format":"tfl-countdown","every_s":0},"credits":[]}

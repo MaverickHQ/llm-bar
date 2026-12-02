@@ -1,0 +1,16 @@
+{
+  "name": "llm-bar",
+  "owner": {
+    "name": "MaverickHQ"
+  },
+  "metadata": {
+    "description": "Claude Code skills for llm-bar, a dev kit for LLM pagers on the Waveshare ESP32-S3-Touch-LCD-3.49B, and travel-bar, its TfL bus pager."
+  },
+  "plugins": [
+    {
+      "name": "llm-bar",
+      "source": "./plugin",
+      "description": "Set up travel-bar on a Mac, and write llm-bar packs and apps. Skills only: no hooks and no MCP server, so installing it runs nothing."
+    }
+  ]
+}

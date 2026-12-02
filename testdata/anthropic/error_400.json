@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_011FIXTUREbadrequest0001"
+  },
+  "body": {
+    "type": "error",
+    "error": {
+      "type": "invalid_request_error",
+      "message": "A hand-written fixture: the request is invalid."
+    },
+    "request_id": "req_011FIXTUREbadrequest0001"
+  }
+}

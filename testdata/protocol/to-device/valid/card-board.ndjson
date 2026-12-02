@@ -1,0 +1,1 @@
+{"t":"card","card":{"id":"arr:LTZ2137","type":"board","class":"interrupt","lines":["453 Marylebone  leave now  due 5"],"tone":"interrupt","stale":false,"template":false,"expires":1793470370,"actions":[{"id":"going","verb":"act"}]}}

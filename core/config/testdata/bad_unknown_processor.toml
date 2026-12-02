@@ -1,0 +1,7 @@
+# want 6: processors[0].use: unknown pack "nosuch.step"
+[app]
+name = "demo"
+
+[[processors]]
+use  = "nosuch.step"
+from = "feed"

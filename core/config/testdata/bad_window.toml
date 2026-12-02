@@ -1,0 +1,9 @@
+# want 9: profile.windows.morning.at: want
+[app]
+name = "demo"
+
+[profile]
+timezone = "Europe/London"
+[profile.windows.morning]
+days = "Mon-Fri"
+at   = "7:30 to 9:00"

@@ -1,0 +1,6 @@
+# want 6: llm.providers.minimax.structured: want output_config or tool, got "json"
+[app]
+name = "demo"
+
+[llm.providers.minimax]
+structured = "json"

@@ -1,0 +1,6 @@
+{"t":"setup","screens":["board","tube","brief","notice"],"buttons":{"BOOT.hold":"ack","BOOT.short":"act:going","PWR.hold":"act:end","PWR.short":"next"},"offline":{"url":"https://countdown.api.tfl.gov.uk/interfaces/ura/instant_V1?StopCode2=490000173RC&ReturnList=LineName,DestinationName,EstimatedTime","format":"tfl-countdown","every_s":60},"credits":["travel-bar, an llm-bar app","Powered by TfL Open Data","Weather: Open-Meteo, CC BY 4.0","Not affiliated with or endorsed by TfL"],"display":{"theme":"platform","bright":80,"dim":8}}
+{"t":"time","unix":1793605320}
+{"t":"scene","event":"wait","ms":3000}
+{"t":"card","card":{"id":"brief:2026-11-02b","type":"brief","class":"show","lines":["Leave by 07:52 for the 453 to Marylebone","Rain from 17:00, 9-10C: take a coat."],"tone":"","stale":false,"template":false,"expires":1793609100,"actions":[{"id":"ok","verb":"ack","label":"OK"}],"title":"morning brief · 07:35","note":"brief by claude-opus-5-5","rows":[{"cells":[{"style":"text","text":"Leave by 07:52 for the 453 to Marylebone"},{"style":"icon","icon":"rain","tone":"dim"}]},{"cells":[{"style":"text","text":"Rain from 17:00, 9-10C: take a coat.","tone":"dim"}]}]}}
+{"t":"scene","event":"press","button":"PWR"}
+{"t":"scene","event":"press","button":"PWR"}

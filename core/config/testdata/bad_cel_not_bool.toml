@@ -1,0 +1,8 @@
+# want 7: policy.show[0]: is a string; want a bool
+[app]
+name = "demo"
+
+[policy]
+show = [
+  '"interrupt"',
+]

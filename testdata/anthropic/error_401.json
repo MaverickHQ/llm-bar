@@ -1,0 +1,15 @@
+{
+  "status": 401,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_011FIXTUREauthentication1"
+  },
+  "body": {
+    "type": "error",
+    "error": {
+      "type": "authentication_error",
+      "message": "A hand-written fixture: invalid x-api-key"
+    },
+    "request_id": "req_011FIXTUREauthentication1"
+  }
+}

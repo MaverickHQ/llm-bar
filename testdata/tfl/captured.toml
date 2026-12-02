@@ -1,0 +1,120 @@
+# Written by tools/capture (testdata/capture.toml): when each file here was
+# fetched, its HTTP status, its size and its sha256.
+
+['arrivals_1.json']
+captured = 2026-10-31T23:14:41Z
+status = 200
+bytes = 15148
+sha256 = '172b68de1db7ee2085d783df2e63ef89ce3cf8679c80272831937f7e9e7adf5d'
+
+['arrivals_2.json']
+captured = 2026-10-31T23:15:11Z
+status = 200
+bytes = 15152
+sha256 = 'f27f79b62d9575d8db95d133d557facc170f460605ded70766ec7aee2b46d6a3'
+
+['arrivals_3.json']
+captured = 2026-10-31T23:15:41Z
+status = 200
+bytes = 15135
+sha256 = '46456ea8c34cb8ac45246b5fdc0af266c85839fe6a5e0a76f8e5aae31eac32fc'
+
+# Stamped by hand (phase 4's task 1.6): not fetched, but cut from
+# arrivals_1.json, whose capture time and status these are, with route 88's
+# predictions left out (testdata/README.md). Its size and sha256 are its own.
+['arrivals_nothing_due.json']
+captured = 2026-10-31T23:14:41Z
+status = 200
+bytes = 12286
+sha256 = '45d2026d78b5223850dc1bade8992ba660c120f0abd0e49f8af715fd367579bb'
+
+['countdown.json']
+captured = 2026-10-31T23:15:45Z
+status = 200
+bytes = 685
+sha256 = '16050684c07ff9e12f44a8d325613adc5fe4bb701f7fd2368f338a8439fb1bd8'
+
+['journey.json']
+captured = 2026-10-31T23:15:44Z
+status = 200
+bytes = 24580
+sha256 = '70f4667e82744f262c31e179a5fc24de1323b105dca8a7dd001217034081a0b3'
+
+['line_disruption.json']
+captured = 2026-10-31T23:15:42Z
+status = 200
+bytes = 2
+sha256 = '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
+
+['line_status.json']
+captured = 2026-10-31T23:15:41Z
+status = 200
+bytes = 4103
+sha256 = '1ffb3e01af9a29c6a72b02d86f342beb021a276dd5b11fed08b8a0cabcab0e30'
+
+['line_stoppoints.json']
+captured = 2026-11-30T09:11:40Z
+status = 200
+bytes = 1117525
+sha256 = '82cb6792fe297509b5f29b93499305a745a001bdacb3f6b11e39e73b65800dfd'
+
+# 2026-12-02: three of the recording's 35 entries were removed after it was made; the stamp is the recording's.
+['mode_bus_disruption.json']
+captured = 2026-10-31T23:15:42Z
+status = 200
+bytes = 18813
+sha256 = '217cc560f488380e80101e3ca1df646738e7e673724bd45b8e82d2dd34565b0a'
+
+['stop_details.json']
+captured = 2026-11-01T19:26:48Z
+status = 200
+bytes = 21489
+sha256 = '7ac464f3913b09eeb4439e5d03915d7e492a5813431066b09a4f0ca383c37e01'
+
+['stop_search.json']
+captured = 2026-10-31T23:15:44Z
+status = 200
+bytes = 2170
+sha256 = '4bbcb4c3904f10c2d15de28b7adf1a53d4238bf054cd42a3f9aec9fd008fe967'
+
+['stop_search_baker.json']
+captured = 2026-11-01T19:26:48Z
+status = 200
+bytes = 3224
+sha256 = 'fbbb71e8c3c34a860159723c04c623193393965cef01cb91001055a71deccb6d'
+
+['stop_search_code.json']
+captured = 2026-11-01T19:26:48Z
+status = 200
+bytes = 2673
+sha256 = '513e2850c7a17b8d8ed6f5c3fba8674a4e5685d2c82825b00dd1bc02925d0ede'
+
+['stoppoint_pair.json']
+captured = 2026-11-30T09:11:38Z
+status = 200
+bytes = 32798
+sha256 = '1a522755a20b2eab85f80fdee1776d28f935c67107121ebb6423f7e31eb28445'
+
+['stoppoint_single.json']
+captured = 2026-11-30T09:11:37Z
+status = 200
+bytes = 32816
+sha256 = 'c9bba83dc4131b88120b22c285f3c2ff298b19cb9db468efa1087243302394df'
+
+['tube_disruption.json']
+captured = 2026-12-02T12:39:50Z
+status = 200
+bytes = 286
+sha256 = '95e2bc55fb1fde744613b647b22360b3a9be4030d4f6f648bfbcb6476c0fb65f'
+
+['tube_status.json']
+captured = 2026-12-02T12:39:50Z
+status = 200
+bytes = 2343
+sha256 = 'aa80f2f23484105ed1bcccbdaec50455221cf3e4be757ff4c0029894bc23bbf6'
+
+['vehicle_arrivals.json']
+captured = 2026-11-01T19:26:48Z
+status = 200
+bytes = 15812
+sha256 = 'bd31cdabb62e528c47aae448e628c3c91414f2e7a044c17ac87b122a77ed3ee0'

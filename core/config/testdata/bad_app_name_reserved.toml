@@ -1,0 +1,3 @@
+# want 3: app.name: "secrets" would make its profile ~/.config/llm-bar/secrets.toml
+[app]
+name = "secrets"

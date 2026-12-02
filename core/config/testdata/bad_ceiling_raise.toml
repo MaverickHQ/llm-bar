@@ -1,0 +1,9 @@
+# want 9: policy.ceilings.notes: "interrupt" is above the pack's ceiling, "show"
+[app]
+name = "demo"
+
+[sources.notes]
+pack = "demo.notes"
+
+[policy.ceilings]
+notes = "interrupt"

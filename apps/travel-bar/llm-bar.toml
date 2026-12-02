@@ -1,0 +1,164 @@
+[app]
+name       = "travel-bar"
+credit     = "travel-bar, by MaverickHQ"               # the credits' first line, the owner's words (11.2's F11)
+disclaimer = "Not affiliated with or endorsed by TfL"  # the credits' last (phase 2's R14.2)
+
+[server]                        # D11; secrets (the TfL app_key) live in ~/.config/llm-bar/secrets.toml (D14)
+listen = "0.0.0.0:2278"
+
+# The defaults, overridden by --profile ~/.config/llm-bar/travel-bar.toml (D9),
+# which llm-bar setup writes. lines defaults to the routes of every place
+# (phase 2's R10.4), so it isn't set here.
+[profile]
+timezone     = "Europe/London"
+quiet_hours  = "22:30-06:45"
+tube_lines   = ["victoria", "central"]       # an example, as the stop is
+tube_station = "Oxford Circus"               # a fact for triage, never a query
+[profile.windows.commute]
+days = "Mon-Fri"
+at   = "07:30-09:00"
+[profile.places.home]
+tfl_stop  = "490000173RC"       # Oxford Circus, an example
+walk      = "4m"
+direction = "towards Marylebone"
+routes    = ["453", "88"]
+lat       = 51.515              # the weather's place, to 3 decimals here; the example's
+lon       = -0.141
+[profile.session]
+default = "90m"
+warn    = true
+[profile.display]
+theme          = "platform"
+bright         = 80
+dim            = 8
+tones_per_hour = 4
+tube_on_board  = false
+[profile.llm]
+provider  = "none"              # No AI until the owner picks a provider and accepts its terms (phase 3's R7.8): every op uses its template
+models    = { triage = "claude-opus-5-5", brief = "claude-opus-5-5", ask = "claude-opus-5-5" }  # a tested model per op (models.toml), for a profile that names a provider and no models (phase 3's D42); unused under none
+daily_usd = 1.00
+brief_at  = "07:35"
+
+[session]                       # phase 2's R1: nothing polls, calls the LLM or sounds while off
+default = "${profile.session.default}"
+max     = "2h"
+choices = ["30m", "1h", "90m", "2h"]
+step    = "15m"                 # what +15 adds
+
+[sources.arrivals]
+pack   = "tfl.arrivals"
+places = "${profile.places}"    # each place's stop, in one request (phase 2's R10.2)
+every  = "30s"
+[sources.vehicles]              # the followed vehicles' arrivals, for follow's stops away; nothing while none is followed (ADR 0021's decision 10)
+pack  = "tfl.vehicles"
+every = "30s"
+[sources.disruptions]
+pack         = "tfl.disruptions"
+lines        = "${profile.lines}"        # queries /Line/{lines,tube_lines}/Disruption
+tube_lines   = "${profile.tube_lines}"
+tube_station = "${profile.tube_station}"
+every        = "5m"
+triage       = true
+[sources.status]                # tube lines' status (phase 2's R4.1)
+pack  = "tfl.status"
+lines = "${profile.tube_lines}"
+every = "60s"                   # TfL's line status at most once a minute (R4.4)
+[sources.weather]
+pack  = "weather.hourly"
+lat   = "${profile.places.home.lat}"
+lon   = "${profile.places.home.lon}"
+every = "1h"
+[sources.agents]
+pack        = "agents.notify"
+sensitivity = "private"
+llm         = "deny"
+
+# ghost before leave_by: a processor's marks are stored before the next one reads the arrival,
+# so leave_by sees a bus that came back as a ghost, at that very poll (task 18.1, P1).
+[[processors]]
+use = "tfl.ghost"
+from = "arrivals"
+[[processors]]
+use = "tfl.leave_by"
+from = "arrivals"
+places = "${profile.places}"    # each place's walk and routes; one row per route, at most three (R10.3)
+margin = "1m"
+tube_on_board = "${profile.display.tube_on_board}"
+[[processors]]
+use = "tfl.affects"
+from = "disruptions"
+[[processors]]
+use = "tfl.follow"
+from = "arrivals"
+[[processors]]
+use = "tfl.tube"
+from = "status"
+tube_on_board = "${profile.display.tube_on_board}"
+[[processors]]
+use = "digest"
+from = "agents"
+window = "2m"
+template = "agents.notice"
+
+[llm.providers.claude]          # R8.8: Anthropic's API, the SDK's own endpoint. An op with no provider calls it
+key = "secret:anthropic_api_key"  # [llm] anthropic_api_key in ~/.config/llm-bar/secrets.toml, mode 0600; if it isn't there, the SDK's ANTHROPIC_API_KEY or ant auth's key
+
+[llm.providers.minimax]         # R8.8, ADR 0007: MiniMax's Anthropic-compatible endpoint. No op uses it until 17.3 picks it
+base_url   = "https://api.minimax.io/anthropic"
+key        = "secret:minimax_api_key"  # [llm] minimax_api_key in ~/.config/llm-bar/secrets.toml, mode 0600
+structured = "tool"             # it ignores output_config.format, so a forced tool carries the op's schema
+effort     = false              # MiniMax-M3 takes no effort
+
+[ops.triage]
+model = "${profile.llm.models.triage}"  # the profile's, a tested model in models.toml (phase 3's D42)
+provider = "${profile.llm.provider}"
+effort = "low"
+per_hour = 20
+[ops.brief]
+model = "${profile.llm.models.brief}"
+provider = "${profile.llm.provider}"
+effort = "low"
+at = "${profile.llm.brief_at}"
+days = "Mon-Fri"
+uses = ["arrivals", "disruptions"]
+add_lines = ["weather.brief"]  # the weather's own line, such as "9-11C, rain 70% at 08:00", worded without the LLM (ADR 0019)
+until_window = "commute"       # the brief lasts until the commute ends, and at least 60 minutes (ADR 0020)
+[ops.ask]
+model = "${profile.llm.models.ask}"
+provider = "${profile.llm.provider}"
+effort = "low"  # was medium: low keeps a typed question within N3's 10 s (ADR 0018, §After the fourth run)
+per_hour = 10
+tools = ["tfl.arrivals", "tfl.stop_search", "tfl.status"]  # R7.1: not tfl.journey, which TfL's journey planner refuses to API clients (ADR 0018, O-18)
+
+[policy]
+interrupt = [
+  'c.source == "arrivals" && c.facts.leave_now && !c.facts.unreliable && in_window("commute")',
+  'c.source == "disruptions" && c.op.affects_me && c.op.severity in ["major", "severe"] && in_window("commute")',
+]
+expire = { default = "15m", vehicles = "60s", arrivals = "60s" }
+tones  = { max_per_hour = "${profile.display.tones_per_hour}" }
+[policy.ceilings]
+arrivals = "interrupt"
+vehicles = "show"
+disruptions = "interrupt"
+status = "show"
+weather = "show"
+agents = "show"
+
+[budget]
+daily_usd = "${profile.llm.daily_usd}"
+[prices]                        # USD per million tokens; source: Claude API skill table, cached 2026-10-06 (D10)
+"claude-opus-5-5"  = { input = 4.00, output = 20.00, cache_read = 0.20 }
+"claude-sonnet-5-5" = { input = 2.00, output = 10.00 }  # ADR 0007's table, 2026-11-01; cache tokens charged at the input price
+"claude-haiku-5-5" = { input = 0.10, output = 0.50 }
+"MiniMax-M3"       = { input = 0.30, output = 1.20 }  # estimated: ¥2.1 / ¥8.4 per MTok pay-as-you-go, at about ¥7 to the dollar, 2026-11-01 (ADR 0007)
+
+[surface]
+device  = "pager-01"
+display = "${profile.display}"  # theme, bright and dim (phase 2's R6.4–R6.6)
+screens = ["board", "tube", "brief", "notice"]
+buttons = { "PWR.short" = "next", "BOOT.short" = "act:going", "BOOT.hold" = "ack", "PWR.hold" = "act:end" }   # PWR hold ends a session, after asking (phase 2's R3.4)
+[surface.offline]
+url     = "https://countdown.api.tfl.gov.uk/interfaces/ura/instant_V1?StopCode2=${profile.places.home.tfl_stop}&ReturnList=LineName,DestinationName,EstimatedTime"
+format  = "tfl-countdown"
+every_s = 60

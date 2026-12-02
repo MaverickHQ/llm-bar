@@ -1,0 +1,8 @@
+# The board only: the firmware's own static data goes to PSRAM (CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY),
+# leaving internal RAM to Wi-Fi, lwIP and the task stacks (N4, ADR 0016). None of it is touched from an
+# interrupt or while the flash cache is off. Borrowed from herdr-pager's firmware/main/linker.lf at 104c456
+# (device/main/ORIGIN.md).
+[mapping:llmbar_extram_bss]
+archive: libmain.a
+entries:
+    * (extram_bss)

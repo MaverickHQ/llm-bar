@@ -1,0 +1,19 @@
+# The offline fetch in the demo build (seam S1-14, task 9.5, R9.6), branch A of R12.2
+# (spikes/fetch/RESULTS.md): the fetcher GETs the Countdown fixture from fixturesrv, the parser
+# reads it, and its fetch-result event goes through the app core to the board, marked offline.
+# fixturesrv's port is new each run, so this runs through a test that starts it and passes the
+# URL in LLMBAR_FETCH_URL:
+#   LLMBAR_EMUTEST=1 go test ./device/tests/
+# The expected rows are 9.2's, worked by hand from testdata/tfl/countdown.json: the soonest 8
+# (APP_OFFLINE_MAX), the first "453 Marylebone" due 0 and the fifth "453 Marylebone" due 7. Due 0
+# reads "due now" (ADR 0020, task 17.4c).
+# Phase 2 (task 3.7): the screen is one canvas, with no text the kit can read and no widgets for its lint
+# (D25), so the demo logs the rows the core renders. How the board draws them is the host's offline scene
+# (device/test_host/goldens/<theme>/offline.txt, seam S2-1).
+name: offline
+run: { clock: "2026-10-31T18:15:00Z", usb: true }
+# The demo logs each row, then all of them on one line, "showing offline rows=8: <row>; <row>; …", and the
+# kit's `wait log` looks back only to the start of the step before (lcd349's scenario runner), so a wait for
+# a second row line can miss it: the one line holds the rows, in order.
+steps:
+  - wait: { log: "ui-demo: showing offline rows=8: 453 Marylebone  due now \\(offline\\); 12 Oxford Circus  due 1 \\(offline\\); 88 Parliament Hill Fields  due 6 \\(offline\\); 139 Golders Green  due 7 \\(offline\\); ", timeout_ms: 20000 }

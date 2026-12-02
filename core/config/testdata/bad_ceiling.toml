@@ -1,0 +1,10 @@
+# want 10: policy.ceilings.feed: unknown class "loud"
+[app]
+name = "demo"
+
+[sources.feed]
+pack  = "demo.feed"
+every = "30s"
+
+[policy.ceilings]
+feed = "loud"

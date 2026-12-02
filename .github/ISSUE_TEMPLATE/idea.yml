@@ -1,0 +1,34 @@
+name: Idea
+description: Something llm-bar or travel-bar could do, or do better.
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Pull requests aren't taken while publishing is export-only, so if you have a change in mind, describe it here, with a diff if you like: [CONTRIBUTING.md](https://github.com/MaverickHQ/llm-bar/blob/main/CONTRIBUTING.md) says how it's taken.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like llm-bar to do, and the problem it solves for you.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: How you manage without it, if you do.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - travel-bar, the app
+        - The bar's firmware and screens
+        - The setup page or llm-bar doctor
+        - Homebrew, the release or the plugin
+        - A new pack or app, or the kit
+        - The docs
+        - Something else
+    validations:
+      required: true

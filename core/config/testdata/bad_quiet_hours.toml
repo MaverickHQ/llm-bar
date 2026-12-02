@@ -1,0 +1,7 @@
+# want 7: profile.quiet_hours: want
+[app]
+name = "demo"
+
+[profile]
+timezone    = "Europe/London"
+quiet_hours = "late"

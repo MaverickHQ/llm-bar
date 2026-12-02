@@ -1,0 +1,16 @@
+## llm-bar firmware dependencies (design D1, D4; R1.1; licences in THIRD_PARTY.md).
+## As herdr-pager's firmware/main/idf_component.yml at 988a8e9.
+dependencies:
+  idf: ">=5.5,<5.6"
+  lcd349:
+    # The kit, pinned to its public repository's tag v0.2.2 (R1.1; phase 3's decision 13;
+    # phase 4's D59), so a clone builds the same kit. Never override_path.
+    git: "https://github.com/MaverickHQ/lcd349-kit.git"
+    path: "components/lcd349"
+    version: "v0.2.2"
+  david-cermak/libssh:
+    # The board's SSH library (LGPL-2.1 as a separate library, herdr-pager's ADR 0004; N7).
+    # The board only: on linux, net/ssh_link links the Mac's libssh 0.12.2 through pkg-config.
+    version: "==0.12.2"
+    rules:
+      - if: "target == esp32s3"

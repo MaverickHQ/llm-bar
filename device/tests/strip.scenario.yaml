@@ -1,0 +1,37 @@
+# The action strip in the emulator (seam S1-14, task 3.9, R2.1, R3.1, R3.2), in the platform theme: the off
+# card's four buttons (the start screen) and the session strip's three (the board) are drawn, against their
+# goldens, and a tap at each one's centre gives its verb in the serial log. The kit's lint can't see a canvas
+# (D25), so this stands in for it: the buttons' targets are the layout's, and the taps go through ui_hit.
+#   lcd349 scenario device/tests/strip.scenario.yaml        (or TestUIActionStrip, with LLMBAR_EMUTEST=1)
+# The centres are worked from the host goldens' targets (device/test_host/goldens/platform/start.txt and
+# board.txt) as map.scenario.yaml's are: (4 (x + w / 2) + 2, 4 (y + h / 2) + 2), rounding down.
+name: strip
+run: { clock: "2026-11-02T07:42:00Z", usb: true }
+steps:
+  - wait: { log: "ui-demo: showing board$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing off in platform$" }
+  # start: 30 min 12,29 41x14; 1 h 55,29 30x14; 90 min 87,29 41x14; 2 h 130,29 30x14
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing start in platform$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/platform-start.png
+  - touch: { tap: [130, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:30m"' }
+  - touch: { tap: [282, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:1h"' }
+  - touch: { tap: [430, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:90m"' }
+  - touch: { tap: [582, 146] }
+  - wait: { log: 'sent .*"card":"session:off","action":"start:2h"' }
+  # board: +15 92,29 22x14; Mute 115,29; End 138,29
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing board in platform$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/platform-board.png
+  - touch: { tap: [414, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"extend"' }
+  - touch: { tap: [506, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"mute"' }
+  - touch: { tap: [598, 146] }
+  - wait: { log: 'sent .*"card":"session:strip","action":"end"' }

@@ -1,0 +1,11 @@
+# The issue templates' chooser: a bug or an idea, and never a blank issue. A
+# security problem goes to GitHub's private vulnerability reporting, which
+# only the maintainer reads (SECURITY.md).
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/MaverickHQ/llm-bar/security/advisories/new
+    about: Please don't open a public issue for a vulnerability. SECURITY.md says what to include.
+  - name: Setting up travel-bar
+    url: https://github.com/MaverickHQ/llm-bar/blob/main/docs/setup.md
+    about: The setup page's stations, each with the terminal's way, and what to do when something's wrong.

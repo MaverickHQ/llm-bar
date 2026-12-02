@@ -1,0 +1,26 @@
+# hello's caps from the UI's own font (seam S1-14, task 9.4, R9.1):
+#   lcd349 scenario device/tests/caps.scenario.yaml
+# Since ADR 0021's decision 2 (task 9b.3), the caps describe the small dot font, which a notice's, brief's and
+# answer's lines are drawn in (decision 1). Worked by hand from device/main/ui/fonts/small.txt, not by the
+# code: each advance is the glyph's dots plus the font's 1-dot gap, times 4 px (UI_DOT_PX), and a-z take
+# A-Z's, since the font draws capitals. The space (0x20, first) is 2 dots, so 12 px; "W" (0x57, the 56th) is
+# 5, so 24 px, the widest with "M"; "a" (0x61, the 66th) takes "A"'s 3, so 16 px. A line is a card row's 158
+# dots, 632 px, on each of a card's 3 lines, so 632 / 24 = 26 characters a line. The regular expression
+# counts the advances between them: 54 after the space's, then the W's, then 9, then the a's, then 29.
+# (Phase 1's caps were Montserrat 20's: 616 px, the space 5, "W" 23 and "a" 12; the same 26 a line.)
+# Then the scenario fills the lines with the widest glyph: PWR shows 26 W's a line, and then 27. The demo
+# draws them as a lines-only card on the board (ui_demo.c's show_fill), so in the big dot font, not the small
+# one the caps now describe; a W and its gap are 6 dots in both, so 26 fit in the board row's 158 dots (155)
+# and 27 (161) are cut with an ellipsis: the shots show it.
+name: caps
+run: { clock: "2026-10-31T18:15:00Z", usb: true }
+steps:
+  - wait: { log: "ui-demo: caps lines=3 chars=\\[26,26,26] width_px=\\[632,632,632] advances=\\[12,([0-9]+,){54}24,([0-9]+,){9}16,([0-9]+,){28}[0-9]+]$" }
+  - press: { button: pwr }
+  - wait: { log: "ui-demo: showing caps-fill$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/caps-fill.png
+  - press: { button: pwr }
+  - wait: { log: "ui-demo: showing caps-over$" }
+  - wait: { idle_ms: 300 }
+  - shot: goldens/caps-over.png

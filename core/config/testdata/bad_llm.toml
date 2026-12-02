@@ -1,0 +1,7 @@
+# want 7: sources.feed.llm: want allow or deny, got "alow"
+[app]
+name = "demo"
+
+[sources.feed]
+pack = "demo.feed"
+llm  = "alow"

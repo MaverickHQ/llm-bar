@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>travel-bar setup</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="notice" id="no-serial" role="note" hidden><span><b>This browser can’t reach the bar over USB.</b> Flashing and pairing need WebSerial: open the address <code>llm-bar setup</code> printed in Chrome or Edge. Everything else works here.</span></div>
+<div class="notice stop" id="stopped" role="alert" hidden><span><b>The setup page has stopped.</b> It stops 5 minutes after its last tab closes, or when <code>llm-bar setup</code> stops. Run <code>llm-bar setup</code> again for a new address: you carry on where you were.</span></div>
+
+<header class="hero">
+  <div class="hero-top">
+    <div>
+      <h1>travel-bar setup</h1>
+      <p class="tagline">Set up your bar: when to leave, by the door. <em>From a blank bar to your first board.</em></p>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip"><span class="dot off" id="serve-dot"></span><span id="serve-chip">llm-bar serve: asking</span></span>
+    <span class="chip" id="bar-chip">bar: asking</span>
+    <span class="chip" id="fw-chip">firmware: asking</span>
+    <span class="chip" id="theme-chip">theme</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" id="tab-setup" data-view="setup" aria-selected="true">Setup</button>
+    <button class="tab" role="tab" id="tab-manage" data-view="manage" aria-selected="false">Manage</button>
+  </nav>
+</header>
+
+<main>
+<section id="view-setup">
+  <div class="setup">
+    <nav class="metro" aria-label="Stations">
+      <h3 id="rail-title"><span id="rail-name">Setup</span><span class="rail-count" id="rail-count"></span></h3>
+      <ol id="metro"></ol>
+      <div class="legend" id="legend" aria-hidden="true">
+        <span><i class="lg-done"></i>done</span><span><i class="lg-now"></i>now</span>
+        <span><i class="lg-needs"></i>needs you</span><span><i class="lg-todo"></i>to do</span>
+      </div>
+      <div class="local"><b>LOCAL ONLY</b>Served on 127.0.0.1 behind a one-time token. A key you type goes to your secrets file and its service, never back to this page. Wi-Fi passwords go only to the bar.</div>
+    </nav>
+    <div id="panels"><div class="panel" id="panel" aria-live="polite"><p class="intro">Reading your setup…</p></div></div>
+    <aside class="side">
+      <div class="preview">
+        <h3>On the bar <span id="pv-theme"></span></h3>
+        <div class="mini-dev"><canvas id="pv" width="1280" height="344"></canvas></div>
+        <p class="pv-cap" id="pv-cap"></p>
+        <div class="pv-tabs" id="pv-tabs"></div>
+        <p class="pv-note" id="pv-note"></p>
+      </div>
+      <div class="left" id="left"></div>
+      <div class="session-box">
+        <div class="now"><div><div class="cnt" id="sess-state">Session</div><div class="hint" id="sess-sub"></div></div></div>
+        <div class="acts" id="sess-acts"></div>
+      </div>
+      <div class="savebox" id="save-box">
+        <div class="cnt" id="save-cnt">No changes<small id="save-path"></small></div>
+        <p class="hint" id="save-note"></p>
+        <ul class="problems" id="problems"></ul>
+        <div class="acts"><button class="btn primary" id="save" disabled>Check and save</button><button class="btn ghost" id="diff-btn">Show the file</button></div>
+        <div class="toml" id="toml" hidden></div>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<section class="dock" id="dock" aria-label="Live output">
+  <div class="dock-bar">
+    <span class="lbl">Output</span>
+    <div class="ttabs" role="tablist" aria-label="Output">
+      <button class="ttab" role="tab" id="tt-steps" aria-selected="true">Setup’s steps<span class="n" id="tt-steps-n"></span></button>
+      <button class="ttab" role="tab" id="tt-serve" aria-selected="false">serve<span class="n" id="tt-serve-n"></span></button>
+      <button class="ttab" role="tab" id="tt-bar" aria-selected="false">The bar (USB)<span class="n" id="tt-bar-n"></span></button>
+    </div>
+    <div class="dock-last" id="dock-last"></div>
+    <div class="dock-tools">
+      <span class="livep off" id="livep"><i></i>LIVE</span>
+      <button class="tbtn" id="t-follow" aria-pressed="true" title="Keep the newest line in view">Follow</button>
+      <button class="tbtn" id="t-copy">Copy</button>
+      <button class="tbtn" id="t-min" aria-expanded="true" title="Hide the output">▾</button>
+    </div>
+  </div>
+  <div class="term-out" id="term" role="log" aria-live="off" tabindex="0"></div>
+</section>
+
+<footer><b>travel-bar</b> is an app of llm-bar. Powered by TfL Open Data. Weather: Open-Meteo, CC BY 4.0. Not affiliated with or endorsed by Transport for London. Line colours follow TfL’s published colour standards, only to name the lines; no roundel, no TfL typeface.</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/painter.js" defer></script>
+<script type="module" src="/steps.mjs"></script>
+<script type="module" src="/esp-web-tools/10.4.0/install-button.js"></script>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+name: ci
+
+# llm-bar's checks on GitHub, as on the Mac (phase 4's D70, R6):
+#
+#   host      every push, on any branch or tag, and every pull request: go vet,
+#             the Go tests, staticcheck, shellcheck and govulncheck, on macOS
+#             arm64 (R6.1)
+#   firmware  the same events: the firmware's host tests, the board build and
+#             the image check, in ESP-IDF v5.5.6's container, pinned by digest
+#             (R6.3)
+#   emulator  every night, on a v* tag and by hand only, not on every push
+#             (decision 36): the firmware in the kit's emulator against the
+#             goldens, on macOS arm64 (R6.2)
+#
+# Every action is pinned by commit SHA, with its release in the comment, and the
+# ESP-IDF container by digest (R6.4): herdr-pager's pins, which are lcd349-kit's
+# at v0.2.2. internal/repocheck's TestWorkflowsPinTheirActions checks the pins
+# and the permissions below.
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Every night at 03:17 UTC, on the default branch.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    name: Host (macOS arm64)
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: The runner is macOS on arm64
+        run: |
+          if [ "$(uname -m)" != arm64 ]; then
+            echo "::error::this runner is $(uname -m), not arm64"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # go.mod's toolchain line names the Go this builds with.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      # Where the Makefile looks for them ($HOME/go/bin), at the Mac's versions:
+      # staticcheck 2026.2.2 and govulncheck v1.9.0 (make tools).
+      - name: staticcheck, govulncheck and shellcheck
+        run: |
+          GOBIN="$HOME/go/bin" go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          GOBIN="$HOME/go/bin" go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+          brew install shellcheck
+          "$HOME/go/bin/staticcheck" -version
+          shellcheck --version
+      - name: go vet
+        run: make vet
+      # A temporary HOME, fixturesrv and fakellm: no network and no board. The
+      # emulator's tests skip without LLMBAR_EMUTEST, and the firmware's host
+      # tests are the firmware job's.
+      - name: go test
+        run: make test
+      - name: staticcheck and shellcheck
+        run: make lint
+      - name: govulncheck
+        run: |
+          "$HOME/go/bin/govulncheck" ./...
+
+  firmware:
+    name: Firmware (ESP-IDF v5.5.6)
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Docker Hub's index digest for v5.5.6 (Ubuntu 24.04): change both together,
+    # and the emulator job's IDF_RELEASE and IDF_RELEASE_COMMIT with them.
+    container: espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84
+    env:
+      # Ubuntu's snapshot of its archive on this date: apt installs exactly the
+      # version below for good.
+      APT_SNAPSHOT: 20261030T000000Z
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The steps run as root, but the checkout belongs to the runner's user, so
+      # git refuses it ("dubious ownership"); ESP-IDF runs git in it.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # ESP-IDF's linux target needs libbsd on Linux.
+      - name: linux target prerequisites
+        run: |
+          apt-get update --snapshot "$APT_SNAPSHOT"
+          apt-get install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" libbsd-dev=0.12.1-1build1.1
+      # ESP-IDF's environment first, in bash: then run.sh finds idf.py and
+      # doesn't source export.sh under the image's sh. A hang (the linux target
+      # can deadlock) must fail, not stall CI.
+      - name: The firmware's host tests
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          device/test_host/run.sh
+      # The board's image, from the committed component lock
+      # (device/dependencies.lock.esp32s3) and the kit's public tag v0.2.2.
+      - name: The board build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C device set-target esp32s3 build
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      # No credential in the image, and the app image leaves room in its
+      # partition (N6): device/build/*.bin.
+      - name: The image check
+        run: go run ./tools/imagecheck
+
+  emulator:
+    name: Emulator suite (macOS arm64)
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
+    runs-on: macos-15
+    # ESP-IDF's clone and install take about 10 minutes, the suite up to 30.
+    timeout-minutes: 60
+    # Keep IDF_RELEASE in step with the firmware job's container. Not
+    # ESP_IDF_VERSION: that is ESP-IDF's own variable, which its export sets to
+    # "5.5".
+    env:
+      IDF_RELEASE: v5.5.6
+      # The commit tag v5.5.6 names (refs/tags/v5.5.6^{} in a clone of
+      # espressif/esp-idf, the Mac's ~/esp/v5.5.6/esp-idf).
+      IDF_RELEASE_COMMIT: 880a203ae603d08a94d06aa01e0d6761958e5e9e
+      LCD349_VERSION: v0.2.2
+    steps:
+      - name: The runner is macOS on arm64
+        run: |
+          if [ "$(uname -m)" != arm64 ]; then
+            echo "::error::this runner is $(uname -m), not arm64"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      # The emulator links the Mac's libssh through pkg-config
+      # (device/main/CMakeLists.txt). Python 3.12 is the Mac's, for ESP-IDF;
+      # it stays first on PATH, because export.sh picks ESP-IDF's Python
+      # environment by the version of python3 it finds.
+      - name: libssh, pkg-config and Python 3.12 from Homebrew
+        run: |
+          brew install libssh pkgconf python@3.12
+          echo "libssh $(pkg-config --modversion libssh)"
+          echo "$(brew --prefix python@3.12)/libexec/bin" >> "$GITHUB_PATH"
+      # Where the Makefile's IDF_EXPORT looks for it. CMake and ninja are
+      # ESP-IDF's own, at the versions and checksums in its tools.json.
+      - name: ESP-IDF ${{ env.IDF_RELEASE }}
+        run: |
+          idf="$HOME/esp/$IDF_RELEASE/esp-idf"
+          git clone --branch "$IDF_RELEASE" --depth 1 --recursive --shallow-submodules \
+            https://github.com/espressif/esp-idf.git "$idf"
+          commit=$(git -C "$idf" rev-parse HEAD)
+          if [ "$commit" != "$IDF_RELEASE_COMMIT" ]; then
+            echo "::error::ESP-IDF $IDF_RELEASE is $commit, not $IDF_RELEASE_COMMIT"
+            exit 1
+          fi
+          "$idf/install.sh" esp32s3
+          python3 "$idf/tools/idf_tools.py" install cmake ninja
+          echo "IDF_PATH=$idf" >> "$GITHUB_ENV"
+      # Through Go's module proxy, checked against its checksum database.
+      - name: lcd349 ${{ env.LCD349_VERSION }}
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install "github.com/MaverickHQ/lcd349-kit/cmd/lcd349@$LCD349_VERSION"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/lcd349" --version
+      # make e2e builds the firmware for the emulator (make emu), then runs
+      # e2e/ and device/tests/ with LLMBAR_EMUTEST=1. A golden that doesn't
+      # match leaves this run's screenshot in TMPDIR (e2e), in
+      # device/tests/build-emu/got (the pairing's confirmation), or beside the
+      # golden as *_actual.png and *_diff.png (the kit's scenarios,
+      # device/.gitignore).
+      - name: The emulator suite
+        env:
+          TMPDIR: ${{ runner.temp }}/emu
+        run: |
+          mkdir -p "$TMPDIR"
+          make e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: emulator-shots
+          path: |
+            ${{ runner.temp }}/emu/lbshot*/*.png
+            device/tests/build-emu/got/
+            device/tests/**/*_actual.png
+            device/tests/**/*_diff.png
+            device/tests/**/*_step*_screen.png
+          if-no-files-found: ignore

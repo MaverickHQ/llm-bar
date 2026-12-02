@@ -1,0 +1,1 @@
+{"op":"ask","model":"claude-opus-5-5","effort":"medium","max_tokens":512,"system":["You answer questions with tools."],"messages":[{"role":"user","text":"When is the next 453?"}],"schema":{"type":"object"},"tools":[{"name":"arrivals","description":"Arrivals at a stop.","schema":{"type":"object"}}]}

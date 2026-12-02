@@ -1,0 +1,29 @@
+# The canvas draws only on a change (seam S1-14, task 3.8, R7.7, N7): each frame ui_render draws logs
+# "ui: frame", and the demo (device/main/ui/ui_demo.c) logs how many it has drawn since a scene was shown, at
+# 5.5, 10.5 and 15.5 s after. A scenario can't count log lines, so the demo counts them with ui_frames(), which
+# goes up exactly when "ui: frame" is logged.
+#   lcd349 scenario device/tests/draws.scenario.yaml          (or TestUIDrawsOnlyOnChange, LLMBAR_EMUTEST=1)
+# - The board, held still: its one frame, and none after.
+# - Leave now: GO blinks once a second for 10 s from when the card came, which is when it's shown (R7.7):
+#   the frame it's shown in, then one at each turn, 1 to 10 s, the last holding it lit. So 6 by 5.5 s (the
+#   frame, and turns 1-5), 11 by 10.5 s, and still 11 by 15.5 s.
+name: draws
+run: { clock: "2026-11-02T07:42:00Z", usb: true }
+steps:
+  - wait: { log: "ui-demo: showing board$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing off in platform$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing start in platform$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing board in platform$" }
+  - wait: { log: "ui-demo: board: frames by 5.5 s: 1$", timeout_ms: 8000 }
+  - wait: { log: "ui-demo: board: frames by 10.5 s: 1$", timeout_ms: 8000 }
+  - wait: { log: "ui-demo: board: frames by 15.5 s: 1$", timeout_ms: 8000 }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing board-selected in platform$" }
+  - press: { button: boot, ms: 1200 }
+  - wait: { log: "ui-demo: showing leave in platform$" }
+  - wait: { log: "ui-demo: leave: frames by 5.5 s: 6$", timeout_ms: 8000 }
+  - wait: { log: "ui-demo: leave: frames by 10.5 s: 11$", timeout_ms: 8000 }
+  - wait: { log: "ui-demo: leave: frames by 15.5 s: 11$", timeout_ms: 8000 }

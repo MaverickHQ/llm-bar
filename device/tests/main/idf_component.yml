@@ -1,0 +1,7 @@
+## As device/main/idf_component.yml: the kit, pinned to its public repository's tag v0.2.2 (R1.1; D59), never override_path.
+dependencies:
+  idf: ">=5.5,<5.6"
+  lcd349:
+    git: "https://github.com/MaverickHQ/lcd349-kit.git"
+    path: "components/lcd349"
+    version: "v0.2.2"

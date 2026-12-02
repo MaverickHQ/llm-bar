@@ -1,0 +1,3 @@
+# The firmware's own options (LLMBAR_NVS_NS and the rest), so the code under test sees the same
+# sdkconfig.h values here as in device/main.
+rsource "../../main/Kconfig.projbuild"

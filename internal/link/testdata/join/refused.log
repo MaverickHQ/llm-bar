@@ -1,0 +1,23 @@
+@P {"t":"prov_result","ok":true}
+I (48210) exec: restarting
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4037a3e2
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x1508
+load:0x403c8700,len:0xd24
+load:0x403cb700,len:0x2f80
+entry 0x403c8924
+I (27) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (110) boot: Loaded app from partition at offset 0x10000
+I (412) llm-bar: llm-bar 0.3.0, lcd349_init: LCD349_OK, status 0x000, 0.12.2/mbedtls/zlib
+I (420) pump: boot: paired
+I (431) settings: wifi: 1 networks, LCD349_OK
+I (2950) lcd349_wifi: connecting to saved network 1
+W (6930) lcd349_wifi: not connected (reason 1)
+I (66950) lcd349_wifi: connecting to saved network 1
+W (70920) lcd349_wifi: not connected (reason 1)
+I (130940) lcd349_wifi: connecting to saved network 1
+W (134910) lcd349_wifi: not connected (reason 1)

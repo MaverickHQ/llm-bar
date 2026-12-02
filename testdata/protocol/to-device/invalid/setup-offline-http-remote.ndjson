@@ -1,0 +1,1 @@
+{"t":"setup","screens":["board"],"buttons":{},"offline":{"url":"http://countdown.api.tfl.gov.uk/interfaces/ura/instant_V1","format":"tfl-countdown","every_s":60},"credits":[]}

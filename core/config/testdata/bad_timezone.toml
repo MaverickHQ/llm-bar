@@ -1,0 +1,6 @@
+# want 6: profile.timezone: unknown time zone
+[app]
+name = "demo"
+
+[profile]
+timezone = "Europe/Londn"

@@ -1,0 +1,1 @@
+{"op":"triage","model":"claude-opus-5-5","effort":"low","max_tokens":256,"system":["You judge notices.","The pack's instructions.","Profile: lines 453 and 88."],"messages":[{"role":"user","text":"Notice: 453 diverted via Wigmore Street."}],"schema":{"type":"object"}}

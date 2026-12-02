@@ -1,0 +1,31 @@
+# What builds and tools write. The firmware's own list is device/.gitignore.
+
+# Host binaries: `make build` writes build/llm-bar (repocheck skips any build/ folder).
+/build/
+/bin/
+# The archive: `make dist` writes dist/llm-bar-<version>-darwin-arm64.tar.gz and its sha256 (phase 3's D50;
+# repocheck skips any dist/ folder). It never leaves the Mac.
+/dist/
+*.test
+# The board checks' test-build settings (ADR 0016's decision 10).
+!tools/measure/sdkconfig.test
+*.out
+coverage.*
+
+# Security scans write here; never commit it (valvur keeps its own .gitignore too).
+.security-scan/
+
+# Python caches from tools/media.
+__pycache__/
+
+# Spikes' build output.
+spikes/*/build*/
+
+# Local editor and OS files.
+.DS_Store
+.idea/
+.vscode/
+
+# Claude Code's local settings and worktrees (CLAUDE.md is tracked).
+.claude/settings.local.json
+.claude/worktrees/

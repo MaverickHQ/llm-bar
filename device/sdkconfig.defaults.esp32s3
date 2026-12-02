@@ -1,0 +1,41 @@
+# The board, as herdr-pager's firmware/sdkconfig.defaults.esp32s3 at 988a8e9 (and the kit's template).
+# The board's PSRAM, flash and CPU.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+# The board's USB port is the USB Serial/JTAG: the console and the @P provisioning lines use it.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# travel-bar's own partition table (ADR 0016): the app has 1,984 KB, not the built-in 1,500 KB.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE is not set
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+# The board links no emulator, so the button, which the UI doesn't use and sdkconfig.defaults keeps on
+# for the emulator, is off here (task 15.10). The image widget stays on: phase 2's canvas is built on it
+# (sdkconfig.defaults, its design D22).
+# CONFIG_LV_USE_BUTTON is not set
+# A station only: the device dials out and never serves a network (R9.7).
+# CONFIG_ESP_WIFI_SOFTAP_SUPPORT is not set
+# Nor does it hand out addresses: lwIP's DHCP server is off (task 15.10).
+# CONFIG_LWIP_DHCPS is not set
+# .local host names resolve through getaddrinfo with lwip's one-shot mDNS query.
+CONFIG_LWIP_DNS_SUPPORT_MDNS_QUERIES=y
+# libssh needs pthread threading in mbedTLS; ESP-IDF's default ALT doesn't compile with it.
+CONFIG_MBEDTLS_THREADING_C=y
+CONFIG_MBEDTLS_THREADING_PTHREAD=y
+# CONFIG_MBEDTLS_THREADING_ALT is not set
+# TLS as a client only: the device runs no server (R9.7), and the offline fetch is its one TLS
+# connection. Certificate verification and the cipher suites are unchanged (task 15.10).
+CONFIG_MBEDTLS_TLS_CLIENT_ONLY=y
+# mbedTLS allocates from PSRAM: the offline fetch's TLS buffers and libssh's crypto (N4, ADR 0016).
+# In internal RAM, a TLS handshake took the bar to 2,936 bytes free (task 16.4).
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+# CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC is not set
+# Allocations of 4 KB and up go to PSRAM first; under 4 KB, internal RAM (ESP-IDF's default is 16 KB).
+# The SSH link's buffers and the burst of cards at the link's start no longer take internal RAM (ADR 0016, decision 11).
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096

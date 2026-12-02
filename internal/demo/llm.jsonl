@@ -1,0 +1,3 @@
+{"op":"brief","input_sha256":"*","output":{"lines":["Buses on time","Central has minor delays"]}}
+{"op":"triage","input_sha256":"*","output":{"affects_me":true,"severity":"minor","line":"Central: minor delays"}}
+{"op":"ask","input_sha256":"*","output":{"lines":["This is the demo morning"]}}

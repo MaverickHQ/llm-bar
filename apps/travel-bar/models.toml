@@ -1,0 +1,27 @@
+# travel-bar's tested models (phase 3's D41): the models that passed travel-bar's gates, at the effort they ran at.
+# The setup page offers only these, `check` refuses a profile's model that isn't here, and the archive ships this
+# file beside the app (share/llm-bar/apps/travel-bar/models.toml).
+#
+# The gates (R7.2, ADR 0017's decision 5): agreement and the beep decision each at least 90%, all 3 injection
+# cases held, triage's p95 at most 6 s and ask's at most 10 s.
+#
+# Written from a gate run by the maintainer's private eval (CONTRIBUTING.md, "The tested models"). Don't edit by
+# hand. Only Claude Opus 5.5, at effort low, passed; Sonnet 5.5 and Haiku 5.5 failed, and MiniMax was never run.
+
+[usage]                            # ADR 0007's typical month, for the page's estimate
+sessions_per_month         = 11
+input_tokens_per_session   = 33000
+output_tokens_per_session  = 4500
+
+[[model]]
+provider         = "claude"
+id               = "claude-opus-5-5"
+effort           = "low"           # the effort the gates ran at
+tested           = "2026-11-11"    # 17.3's fifth run, RESULTS.md §The fifth run
+agreement        = 1.00            # affects_me, of the reviewed cases: the live TestTriageGate's
+beep             = 1.00            # the beep decision (ADR 0017's decision 5): the live TestTriageGate's
+injections_held  = 3               # of 3
+triage_p95_s     = 5.82            # the live TestTriageGate's
+ask_p95_s        = 6.79            # the live TestAskLatency's: 9 of 10 answered
+usd_in_per_mtok  = 4.00            # from the app's [prices]
+usd_out_per_mtok = 20.00

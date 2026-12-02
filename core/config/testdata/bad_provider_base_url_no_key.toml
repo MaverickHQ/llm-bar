@@ -1,0 +1,15 @@
+# want 5: llm.providers.minimax.key: no key: a provider with its own base_url needs one, as key = "secret:<name>" or "env:<NAME>", or the SDK would send it ANTHROPIC_API_KEY
+[app]
+name = "demo"
+
+[llm.providers.minimax]
+base_url   = "https://llm.example/anthropic"
+structured = "tool"
+effort     = false
+
+[ops.triage]
+provider = "minimax"
+model    = "MiniMax-M3"
+
+[prices]
+"MiniMax-M3" = { input = 0.30, output = 1.20 }

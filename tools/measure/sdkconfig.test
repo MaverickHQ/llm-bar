@@ -1,0 +1,7 @@
+# The test build's differences from the release build (tools/measure, task 16.1): the test hooks,
+# device/main/testhooks, which log the app core's timestamps and take "@T " lines on the console.
+# A build that uses this file reports its version with "+test" (device/main/CMakeLists.txt).
+CONFIG_LLMBAR_TEST_HOOKS=y
+# The heap's allocation and free hooks, which the test hooks implement to count the internal RAM each task holds
+# (task 12.1, N4): "@T heapreset" and "@T heaptasks".
+CONFIG_HEAP_USE_HOOKS=y

@@ -1,0 +1,7 @@
+# want 6: sources.feed.pack: unknown pack "nosuch.feed"
+[app]
+name = "demo"
+
+[sources.feed]
+pack  = "nosuch.feed"
+every = "30s"

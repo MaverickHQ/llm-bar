@@ -1,0 +1,57 @@
+name: Bug
+description: Something llm-bar, travel-bar or the bar does wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. **A security problem never goes in an issue:** report it privately, as [SECURITY.md](https://github.com/MaverickHQ/llm-bar/blob/main/SECURITY.md) says.
+
+        Never paste a key or a Wi-Fi password. Your stops are your own: leave them out, or use the docs' example stop, `490000173RC`, if they don't matter to the bug.
+  - type: input
+    id: version
+    attributes:
+      label: llm-bar's version
+      description: What `llm-bar --version` prints. If the bar's firmware differs, add it too (`llm-bar status --json` gives each bar's `fw`).
+      placeholder: llm-bar 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS
+      description: Its version, from Apple menu → About This Mac.
+      placeholder: macOS 15.6, Apple silicon
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - Homebrew
+        - A release's archive
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. A photo of the bar helps.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: llm-bar doctor --json
+      description: |
+        What `llm-bar doctor --json` prints. It never prints a key, but read it before you paste it, and replace anything you'd rather keep to yourself, such as your stops or your Mac's name, with `<redacted>`.
+      render: json
+  - type: textarea
+    id: log
+    attributes:
+      label: serve's log
+      description: |
+        The lines around the problem, from `~/.local/state/llm-bar/log/serve.log`, or, under `brew services`, `$(brew --prefix)/var/log/llm-bar.log`. Redact as above.
+      render: text

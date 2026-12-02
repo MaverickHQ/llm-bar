@@ -1,0 +1,10 @@
+# want 6: ops.triage.model: no price for "claude-opus-5-5"
+[app]
+name = "demo"
+
+[ops.triage]
+model    = "claude-opus-5-5"
+per_hour = 20
+
+[prices]
+"claude-haiku-5-5" = { input = 0.10, output = 0.50 }

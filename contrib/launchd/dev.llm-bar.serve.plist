@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  llm-bar serve at login: a launchd user agent, label dev.llm-bar.serve
+  (decision 19), beside herdr-pager's dev.herdr-pager.bridge.
+
+  A template: launchd expands neither ~ nor $HOME, so install it with the
+  commands in docs/llm-bar.md (Run it at login), which fill in __REPO__ (this
+  repository's absolute path, where the guide builds build/llm-bar, which the repository's checks skip) and
+  __HOME__. It runs travel-bar with the owner's profile, which lives outside the
+  repository (D9).
+
+  It restarts serve when it fails, at most once every 30 s
+  (ThrottleInterval), and leaves it stopped when it exits 0 (on SIGTERM, as
+  from launchctl bootout). ProcessType Interactive spares it the resource
+  limits launchd puts on a job without one: interrupts have a latency budget
+  (N1).
+
+  Never write a credential here, nor in the installed copy: launchctl print
+  shows a job's environment (D6). serve finds the Anthropic credential in the
+  profile that `ant auth login` keeps, as the guide says.
+
+  launchd opens the log once, when it starts serve, so after the log is moved
+  aside serve must be restarted. docs/llm-bar.md (Rotating the log) does it
+  as the user, with no root.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>dev.llm-bar.serve</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__REPO__/build/llm-bar</string>
+		<string>serve</string>
+		<string>-c</string>
+		<string>__REPO__/apps/travel-bar/llm-bar.toml</string>
+		<string>--profile</string>
+		<string>__HOME__/.config/llm-bar/travel-bar.toml</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__HOME__</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>StandardOutPath</key>
+	<string>__HOME__/.local/state/llm-bar/log/serve.log</string>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/.local/state/llm-bar/log/serve.log</string>
+</dict>
+</plist>

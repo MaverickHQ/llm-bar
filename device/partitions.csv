@@ -1,0 +1,7 @@
+# travel-bar's own partition table (ADR 0016): ESP-IDF's single-app-large, with the app grown to end
+# at 0x200000. NVS and PHY keep their offsets, so a reflash keeps the bar's pairing and settings, and
+# the app still ends where phase 5's model slots begin (phase 5's D62).
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x1F0000,

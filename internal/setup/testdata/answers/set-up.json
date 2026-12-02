@@ -1,0 +1,16 @@
+{
+  "first_run": false,
+  "stations": [
+    {"id": "mac", "state": "done"},
+    {"id": "tfl", "state": "done"},
+    {"id": "ai", "state": "done"},
+    {"id": "stops", "state": "done"},
+    {"id": "lines", "state": "done"},
+    {"id": "look", "state": "done"},
+    {"id": "flash", "state": "done"},
+    {"id": "wifi", "state": "done"},
+    {"id": "pair", "state": "done"},
+    {"id": "login", "state": "done"},
+    {"id": "board", "state": "done", "facts": {"progress": "board_sent", "linked": ["bar-01"]}}
+  ]
+}

@@ -1,0 +1,14 @@
+# What builds write (the kit's template app's list, and herdr-pager's lock files).
+build/
+build-emu/
+managed_components/
+sdkconfig
+sdkconfig.old
+# The board's lock is tracked (phase 4's D59), so a clone builds the same components
+# and the licence check reads them; the emulator's isn't.
+dependencies.lock.linux
+test_host/build/
+# Left beside a golden when a scenario's screenshot differs:
+*_actual.png
+*_diff.png
+*_step*_screen.png

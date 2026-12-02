@@ -1,0 +1,7 @@
+# want 7: sources.feed.every: "30 s"
+[app]
+name = "demo"
+
+[sources.feed]
+pack  = "demo.feed"
+every = "30 s"

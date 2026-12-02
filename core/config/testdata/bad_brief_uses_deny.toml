@@ -1,0 +1,10 @@
+# want 10: ops.brief.uses: "feed" has llm = "deny"
+[app]
+name = "demo"
+
+[sources.feed]
+pack = "demo.feed"
+llm  = "deny"
+
+[ops.brief]
+uses = ["feed"]

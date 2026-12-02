@@ -1,0 +1,15 @@
+menu "llm-bar UI demo"
+
+    config LLMBAR_UI_DEMO
+        bool "UI demo: render the fixture render models"
+        default y
+        help
+            As device/main/Kconfig.projbuild's option of the same name: device/main/ui
+            renders fixture render models instead of the firmware running the link.
+            This project exists only for that, so it's on.
+
+    config LLMBAR_NVS_NS
+        string "NVS namespace, as device/main/Kconfig.projbuild's (the app core names it)"
+        default "llmbar"
+
+endmenu

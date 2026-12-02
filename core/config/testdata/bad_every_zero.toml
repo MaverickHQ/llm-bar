@@ -1,0 +1,7 @@
+# want 7: sources.feed.every: "0s" isn't above 0
+[app]
+name = "demo"
+
+[sources.feed]
+pack  = "demo.feed"
+every = "0s"

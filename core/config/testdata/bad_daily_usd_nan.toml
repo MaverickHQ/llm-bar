@@ -1,0 +1,6 @@
+# want 6: budget.daily_usd: want a finite number
+[app]
+name = "demo"
+
+[budget]
+daily_usd = nan

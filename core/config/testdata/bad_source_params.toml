@@ -1,0 +1,7 @@
+# want 7: sources.feed.lines: want a list of strings
+[app]
+name = "demo"
+
+[sources.feed]
+pack  = "demo.feed"
+lines = 7

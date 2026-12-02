@@ -1,0 +1,8 @@
+# want 7: policy.interrupt[0]: no matching overload for 'in_window'
+[app]
+name = "demo"
+
+[policy]
+interrupt = [
+  'in_window(7)',
+]

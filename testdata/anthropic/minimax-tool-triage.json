@@ -1,0 +1,46 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_FIXTUREminimaxtriage0001"
+  },
+  "body": {
+    "id": "msg_FIXTUREminimaxtriage0001",
+    "type": "message",
+    "role": "assistant",
+    "model": "MiniMax-M3",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "The notice is about Wigmore Street on route 453, the owner's line, towards Marylebone.",
+        "signature": "FIXTUREminimaxsignatureNOTREAL0000000000000000"
+      },
+      {
+        "type": "tool_use",
+        "id": "call_FIXTUREminimax00000001",
+        "name": "answer",
+        "input": {
+          "affects_me": true,
+          "severity": "major",
+          "line": "453 towards Marylebone diverted via Wigmore Street"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "stop_details": null,
+    "container": null,
+    "usage": {
+      "input_tokens": 912,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 1536,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 88,
+      "server_tool_use": null,
+      "service_tier": "standard"
+    }
+  }
+}

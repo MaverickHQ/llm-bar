@@ -1,0 +1,6 @@
+# want 6: ops.triage.provider: unknown provider "nosuch"
+[app]
+name = "demo"
+
+[ops.triage]
+provider = "nosuch"

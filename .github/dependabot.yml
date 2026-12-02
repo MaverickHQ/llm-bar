@@ -1,0 +1,40 @@
+# Dependabot watches the workflows' actions and the Go modules (phase 4's D70,
+# R6.6). The public repository is an export of a private working copy, so its
+# pull requests are notices (R6.7, CONTRIBUTING.md): the update is made,
+# checked with valvur and pinned in the working copy, and arrives with the next
+# export.
+#
+# Not watched, so checked by hand (and with valvur) when ESP-IDF or the kit
+# moves:
+# - ci.yml's and release.yml's ESP-IDF container and its digest: Dependabot's
+#   docker ecosystem reads Dockerfiles, not a workflow's container:
+#   (dependabot-core issue 5541);
+# - ci.yml's emulator job: its ESP-IDF tag and commit, and lcd349's version;
+# - the firmware's components, pinned in device/main/idf_component.yml and
+#   device/dependencies.lock.esp32s3, which Dependabot can't read;
+# - the setup page's flasher, esp-web-tools 10.4.0, a vendored build with its
+#   package-lock.json under internal/setup/web/esp-web-tools/.
+# internal/repocheck's TestDependabotChecksWeekly checks this file.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A release must be a week old before it's proposed (valvur's
+    # dependabot-cooldown): time for a bad one to be found and pulled.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # One notice a week for every module.
+    groups:
+      go-modules:
+        patterns: ["*"]

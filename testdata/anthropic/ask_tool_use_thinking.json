@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "request-id": "req_011FIXTUREaskthink000001"
+  },
+  "body": {
+    "id": "msg_01FIXTUREaskthink0000001",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-5-5",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "The owner asks how to reach King's Cross. I should look at the arrivals at their stop first.",
+        "signature": "EqQBCkgIARABGAIiQFIXTUREsignatureNOTREALnotarealsignature0000000000000000000000000000000000000000AA=="
+      },
+      {
+        "type": "redacted_thinking",
+        "data": "EmwKAhgBEgyFIXTUREredactedNOTREAL0000000000000000000000000000000000000000000000000000AA=="
+      },
+      {
+        "type": "tool_use",
+        "id": "toolu_01FIXTUREarrivals00001",
+        "name": "arrivals",
+        "input": {
+          "stop": "490000173RC"
+        }
+      }
+    ],
+    "stop_reason": "tool_use",
+    "stop_sequence": null,
+    "stop_details": null,
+    "container": null,
+    "usage": {
+      "input_tokens": 1210,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 2048,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 112,
+      "server_tool_use": null,
+      "service_tier": "standard"
+    }
+  }
+}

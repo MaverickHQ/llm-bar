@@ -1,0 +1,1 @@
+[{"$type":"Tfl.Api.Presentation.Entities.Disruption, Tfl.Api.Presentation.Entities","category":"RealTime","type":"lineInfo","categoryDescription":"RealTime","description":"Central Line: Minor delays while we fix a track fault at Bethnal Green. ","affectedRoutes":[],"affectedStops":[]}]

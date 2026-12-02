@@ -1,0 +1,8 @@
+# want 4: app.disclaimer: want a string
+[app]
+name       = "demo"
+disclaimer = 5
+
+[sources.feed]
+pack  = "demo.feed"
+every = "30s"

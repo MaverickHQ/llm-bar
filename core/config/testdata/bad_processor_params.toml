@@ -1,0 +1,11 @@
+# want 10: processors[0].walk: want a duration
+[app]
+name = "demo"
+
+[sources.feed]
+pack = "demo.feed"
+
+[[processors]]
+use  = "demo.step"
+walk = "four minutes"
+from = "feed"

@@ -1,0 +1,14 @@
+# want 13: policy.interrupt[0]: no window "evening"
+[app]
+name = "demo"
+
+[profile]
+timezone = "Europe/London"
+[profile.windows.morning]
+days = "Mon-Fri"
+at   = "07:30-09:00"
+
+[policy]
+interrupt = [
+  'in_window("evening")',
+]
