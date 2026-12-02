@@ -39,4 +39,7 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     # The fixtures both sides read: testdata/protocol (task 1.4) and testdata/tfl (task 1.3).
     get_filename_component(testdata "${CMAKE_CURRENT_LIST_DIR}/../../../testdata" ABSOLUTE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE LLMBAR_TESTDATA="${testdata}")
+    # ui/core's theme.c calls fmax, fmin and fmod: in libm on Linux (CI's container, 13.3), in
+    # libSystem on macOS.
+    target_link_libraries(${COMPONENT_LIB} PUBLIC m)
 endif()

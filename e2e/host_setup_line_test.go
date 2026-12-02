@@ -17,6 +17,7 @@ import (
 	"github.com/MaverickHQ/llm-bar/internal/fixturesrv"
 	"github.com/MaverickHQ/llm-bar/internal/link/devices"
 	"github.com/MaverickHQ/llm-bar/internal/link/devsim"
+	"github.com/MaverickHQ/llm-bar/internal/link/provision"
 	"github.com/MaverickHQ/llm-bar/internal/surface"
 	"github.com/MaverickHQ/llm-bar/kit/protocol"
 )
@@ -115,6 +116,7 @@ func (p *setupPage) setupStation(t *testing.T, station string, edit func(draft m
 // key the test makes and puts in its entry, as a bar's own would be.
 func runSetupLine(t *testing.T) *setupLine {
 	t.Helper()
+	needPairableName(t)
 	home, err := os.MkdirTemp("", "lb") // short: macOS's socket paths are at most 104 bytes
 	if err != nil {
 		t.Fatal(err)
@@ -326,5 +328,17 @@ func TestPageWritesOnlyItsFiles(t *testing.T) {
 				t.Errorf("%s holds a planted secret, %s (N7)", f, secret)
 			}
 		}
+	}
+}
+
+// needPairableName skips t on a machine whose own name makes a host the bar
+// refuses, as on GitHub's macOS runners (13.3): `llm-bar setup` pairs with
+// the Mac's own name, <LocalHostName>.local. The Mac's release gate runs
+// these tests (13.1), and the page's own tests give a name of their own.
+func needPairableName(t *testing.T) {
+	t.Helper()
+	name, err := provision.LocalHostName()
+	if err != nil || !provision.HostAllowed(name+".local") {
+		t.Skipf("this machine's name, %q (%v), makes no host the bar accepts; the Mac's gate runs this test", name, err)
 	}
 }

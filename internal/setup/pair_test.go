@@ -214,7 +214,7 @@ func TestPairConfirmWaitsForBoot(t *testing.T) {
 // context and waits for it to return. It's also called when the test ends.
 func openStoppablePage(t *testing.T, cfg setup.Config) (p *page, stop func()) {
 	t.Helper()
-	srv, err := setup.Listen(cfg)
+	srv, err := setup.Listen(withMacName(cfg))
 	if err != nil {
 		t.Fatal(err)
 	}

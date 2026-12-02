@@ -14,7 +14,7 @@ static app_state_t s;
 static app_out_t out;
 static app_ms_t now;
 static bool toned; /* a tone action came since the scene began */
-static char sent_line[256]; /* the latest line the core sent the host */
+static char sent_line[sizeof out.a[0].text]; /* the latest line the core sent the host, whole */
 
 static void handle(const app_event_t *ev)
 {

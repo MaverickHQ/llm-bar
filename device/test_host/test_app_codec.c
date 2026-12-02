@@ -59,7 +59,7 @@ static int list(const char *dir, char names[][64], int max)
         size_t len = strlen(e->d_name);
         if (len > 7 && strcmp(e->d_name + len - 7, ".ndjson") == 0) {
             TEST_ASSERT_TRUE(n < max && len < 64);
-            snprintf(names[n++], 64, "%s", e->d_name);
+            memcpy(names[n++], e->d_name, len + 1); /* fits: len < 64 */
         }
     }
     closedir(d);

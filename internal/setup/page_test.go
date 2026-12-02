@@ -53,7 +53,7 @@ type page struct {
 // Its token isn't spent.
 func servePage(t *testing.T, cfg setup.Config) *page {
 	t.Helper()
-	srv, err := setup.Listen(cfg)
+	srv, err := setup.Listen(withMacName(cfg))
 	if err != nil {
 		t.Fatal(err)
 	}

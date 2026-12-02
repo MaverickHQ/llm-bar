@@ -76,6 +76,11 @@ type Config struct {
 	// Clock times the stop after the last page closes (R12.1); nil is the
 	// real clock. Tests fake it.
 	Clock Clock
+	// LocalHostName names the Mac in a pairing's offer: host_name, and host,
+	// <name>.local, which the bar dials. nil is the Mac's own,
+	// provision.LocalHostName. Tests give one, as a machine's own name may
+	// make a host the bar refuses (GitHub's macOS runners: 13.3).
+	LocalHostName func() (string, error)
 }
 
 // A Clock gives the stop timer.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -86,4 +87,28 @@ func TestProvisionDefaultHost(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestHostAllowed (13.3): a host is allowed in an offer as the bar reads one
+// (device/main/app/codec.c: 1 to 64 bytes of letters, digits, '.', ':' and
+// '-'). A Mac's <LocalHostName>.local passes while the name is 58 bytes at
+// most, of letters, digits and '-'.
+func TestHostAllowed(t *testing.T) {
+	name58 := strings.Repeat("m", 58)
+	for host, want := range map[string]bool{
+		"studio-mac.local":   true,
+		"127.0.0.1":          true,
+		"fe80::1":            true,
+		name58 + ".local":    true,
+		name58 + "m.local":   false, // 65 bytes
+		"":                   false,
+		"studio_mac.local":   false,
+		"studio mac.local":   false,
+		"studio-mac.local\n": false,
+		"stúdio-mac.local":   false,
+	} {
+		if got := HostAllowed(host); got != want {
+			t.Errorf("HostAllowed(%q) = %v; want %v", host, got, want)
+		}
+	}
 }

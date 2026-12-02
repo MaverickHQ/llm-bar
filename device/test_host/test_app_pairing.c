@@ -587,7 +587,8 @@ static size_t fixture_names(const char *dir, char names[][64], size_t max)
         size_t len = strlen(e->d_name);
         if (len > 4 && strcmp(e->d_name + len - 4, ".txt") == 0) {
             TEST_ASSERT_LESS_THAN_size_t(max, n);
-            snprintf(names[n++], 64, "%s", e->d_name);
+            TEST_ASSERT_LESS_THAN_size_t(64, len);
+            memcpy(names[n++], e->d_name, len + 1); /* fits: len < 64 */
         }
     }
     closedir(d);

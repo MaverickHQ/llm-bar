@@ -339,8 +339,8 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 
 // pairOptions are provision's options for req, as `llm-bar provision` gives
 // them: llm-bar's host key, made on first use, devices.toml, serve's port,
-// the app's server.listen (C14), and the Mac's name. The page has no
-// progress to print: it answers.
+// the app's server.listen (C14), and the Mac's name (Config.LocalHostName,
+// or the Mac's own). The page has no progress to print: it answers.
 func (s *Server) pairOptions(req PairRequest) (provision.Options, error) {
 	dir, err := pairConfigDir()
 	if err != nil {
@@ -355,6 +355,10 @@ func (s *Server) pairOptions(req PairRequest) (provision.Options, error) {
 	if err != nil {
 		return provision.Options{}, err
 	}
+	localHostName := s.cfg.LocalHostName
+	if localHostName == nil {
+		localHostName = provision.LocalHostName
+	}
 	return provision.Options{
 		Port:          req.Port,
 		Name:          req.Name,
@@ -362,7 +366,7 @@ func (s *Server) pairOptions(req PairRequest) (provision.Options, error) {
 		BridgePort:    port,
 		HostKey:       hostKey.PublicKey(),
 		Devices:       filepath.Join(dir, devices.File),
-		LocalHostName: provision.LocalHostName,
+		LocalHostName: localHostName,
 	}, nil
 }
 

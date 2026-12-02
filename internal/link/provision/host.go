@@ -33,3 +33,11 @@ func localHostName(run func(argv ...string) ([]byte, error), hostname func() (st
 	name, _, _ = strings.Cut(name, ".")
 	return name, nil
 }
+
+// HostAllowed reports whether host is in the form an offer's host must take,
+// as the bar reads it (parse.go's hostRE; device/main/app/codec.c): so a
+// Mac's <LocalHostName>.local is one only while the name is short enough and
+// plain enough (13.3: GitHub's macOS runners' isn't).
+func HostAllowed(host string) bool {
+	return hostRE.MatchString(host)
+}
