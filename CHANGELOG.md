@@ -2,7 +2,7 @@
 
 Each version's entry is its release's notes: what it added, changed and fixed, its security changes, and its known problems. The newest comes first. Versions follow [semantic versioning](https://semver.org): llm-bar's version is its firmware's, and `llm-bar --version`, the release's archive and the bar's hello all say it.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-03)
 
 The first published version. Versions 0.1.0 to 0.3.0 were built and run on the maintainer's Mac and bar only, and never published; **Changed** and **Fixed** are against 0.3.0.
 
