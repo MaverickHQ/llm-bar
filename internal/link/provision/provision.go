@@ -965,7 +965,7 @@ func (p *Port) Write(b []byte) (int, error) {
 
 // Close restores the port's settings and closes it.
 func (p *Port) Close() error {
-	err := p.control(func(fd int) error { return unix.IoctlSetTermios(fd, unix.TIOCSETA, &p.saved) })
+	err := p.control(func(fd int) error { return unix.IoctlSetTermios(fd, ioctlSetTermios, &p.saved) })
 	return errors.Join(err, p.f.Close())
 }
 
@@ -986,7 +986,7 @@ func (p *Port) control(fn func(fd int) error) error {
 // makeRaw puts the terminal fd in raw mode, 8N1 at 115,200 baud with no flow
 // control, as cfmakeraw does, and returns its settings before.
 func makeRaw(fd int) (saved unix.Termios, err error) {
-	t, err := unix.IoctlGetTermios(fd, unix.TIOCGETA)
+	t, err := unix.IoctlGetTermios(fd, ioctlGetTermios)
 	if err != nil {
 		return unix.Termios{}, err
 	}
@@ -998,5 +998,5 @@ func makeRaw(fd int) (saved unix.Termios, err error) {
 	t.Cflag |= unix.CS8 | unix.CREAD | unix.CLOCAL
 	t.Cc[unix.VMIN], t.Cc[unix.VTIME] = 1, 0
 	t.Ispeed, t.Ospeed = unix.B115200, unix.B115200
-	return saved, unix.IoctlSetTermios(fd, unix.TIOCSETA, t)
+	return saved, unix.IoctlSetTermios(fd, ioctlSetTermios, t)
 }
