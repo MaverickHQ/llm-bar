@@ -9,7 +9,7 @@ Each row's second column names, in backticks, the components the file is the tex
 | File | Components | Licence | Copied from |
 |---|---|---|---|
 | `go.txt` | `go` | BSD-3-Clause | Go 1.26.11's `LICENSE`: its runtime and standard library are linked into `llm-bar` |
-| `cel.dev-cel-go.txt` | `cel.dev/cel-go` | Apache-2.0 | the module's `LICENSE`, v0.32.0 |
+| `cel.dev-cel-go.txt` | `cel.dev/cel-go` | Apache-2.0 | the module's `LICENSE`, v0.33.4 |
 | `cel.dev-expr.txt` | `cel.dev/expr` | Apache-2.0 | the module's `LICENSE`, v0.25.1 |
 | `github.com-anthropics-anthropic-sdk-go.txt` | `github.com/anthropics/anthropic-sdk-go` | MIT | the module's `LICENSE`, v1.84.0 |
 | `github.com-antlr4-go-antlr-v4.txt` | `github.com/antlr4-go/antlr/v4` | BSD-3-Clause | the module's `LICENSE`, v4.13.1 |
@@ -20,7 +20,7 @@ Each row's second column names, in backticks, the components the file is the tex
 | `github.com-go-logr-stdr.txt` | `github.com/go-logr/stdr` | Apache-2.0 | the module's `LICENSE`, v1.2.2 |
 | `github.com-invopop-jsonschema.txt` | `github.com/invopop/jsonschema` | MIT | the module's `COPYING`, v0.14.0 |
 | `github.com-pb33f-ordered-map-v2.txt` | `github.com/pb33f/ordered-map/v2` | Apache-2.0 | the module's `LICENSE`, v2.3.1 |
-| `github.com-pelletier-go-toml-v2.txt` | `github.com/pelletier/go-toml/v2` | MIT | the module's `LICENSE`, v2.2.4 |
+| `github.com-pelletier-go-toml-v2.txt` | `github.com/pelletier/go-toml/v2` | MIT | the module's `LICENSE`, v2.4.3 |
 | `github.com-standard-webhooks-standard-webhooks-libraries.txt` | `github.com/standard-webhooks/standard-webhooks/libraries` | MIT | the module's `LICENSE`, v0.0.1 |
 | `github.com-tidwall-gjson.txt` | `github.com/tidwall/gjson` | MIT | the module's `LICENSE`, v1.18.0 |
 | `github.com-tidwall-match.txt` | `github.com/tidwall/match` | MIT | the module's `LICENSE`, v1.1.1 |
@@ -35,10 +35,10 @@ Each row's second column names, in backticks, the components the file is the tex
 | `go.yaml.in-yaml-v3-NOTICE.txt` | `go.yaml.in/yaml/v3` | Apache-2.0's notice | the module's `NOTICE`, v3.0.5 |
 | `go.yaml.in-yaml-v4.txt` | `go.yaml.in/yaml/v4` | MIT and Apache-2.0 | the module's `LICENSE`, v4.0.0-rc.2 |
 | `go.yaml.in-yaml-v4-NOTICE.txt` | `go.yaml.in/yaml/v4` | Apache-2.0's notice | the module's `NOTICE`, v4.0.0-rc.2 |
-| `golang.org-x-crypto.txt` | `golang.org/x/crypto` | BSD-3-Clause | the module's `LICENSE`, v0.58.1-0.20261009181718-2f1f834330b2 |
+| `golang.org-x-crypto.txt` | `golang.org/x/crypto` | BSD-3-Clause | the module's `LICENSE`, v0.59.0 |
 | `golang.org-x-exp.txt` | `golang.org/x/exp` | BSD-3-Clause | the module's `LICENSE`, v0.0.0-20240823005443-9b4947da3948 |
 | `golang.org-x-sync.txt` | `golang.org/x/sync` | BSD-3-Clause | the module's `LICENSE`, v0.16.0 |
-| `golang.org-x-sys.txt` | `golang.org/x/sys` | BSD-3-Clause | the module's `LICENSE`, v0.49.0 |
+| `golang.org-x-sys.txt` | `golang.org/x/sys` | BSD-3-Clause | the module's `LICENSE`, v0.50.0 |
 | `google.golang.org-genproto-googleapis-api.txt` | `google.golang.org/genproto/googleapis/api` | Apache-2.0 | the module's `LICENSE`, v0.0.0-20240826202546-f6391c0de4c7 |
 | `google.golang.org-genproto-googleapis-rpc.txt` | `google.golang.org/genproto/googleapis/rpc` | Apache-2.0 | the module's `LICENSE`, v0.0.0-20240826202546-f6391c0de4c7 |
 | `google.golang.org-protobuf.txt` | `google.golang.org/protobuf` | BSD-3-Clause | the module's `LICENSE`, v1.36.10 |

@@ -2,6 +2,12 @@
 
 Each version's entry is its release's notes: what it added, changed and fixed, its security changes, and its known problems. The newest comes first. Versions follow [semantic versioning](https://semver.org): llm-bar's version is its firmware's, and `llm-bar --version`, the release's archive and the bar's hello all say it.
 
+## Unreleased
+
+### Security
+
+- Dependencies updated (Dependabot's #1 and #2): `golang.org/x/crypto` v0.59.0, the first tagged version with GO-2026-5932's fix, in place of 1.0.0's untagged commit; `cel-go` v0.33.4, `go-toml/v2` v2.4.3, `golang.org/x/sys` v0.50.0 and, for the tests, `golang.org/x/mod` v0.43.0; and `actions/setup-go` v7.1.0 in CI and the release, pinned by its commit. Their licences are unchanged.
+
 ## 1.0.0 (2026-12-03)
 
 The first published version. Versions 0.1.0 to 0.3.0 were built and run on the maintainer's Mac and bar only, and never published; **Changed** and **Fixed** are against 0.3.0.
