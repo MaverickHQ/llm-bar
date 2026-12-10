@@ -146,6 +146,174 @@ test('steps: a save of the AI part loads the models again, in either view', () =
   assert.deepEqual(steps.afterSave('setup', ''), []);
 });
 
+// Phase 6's R2.1, R2.2, D78: on a Homebrew install, Run at login says whether
+// serve answers, from the event stream's status, beside Start serve now.
+test('loginWait: Homebrew, serve not answering', () => {
+  const got = steps.loginWait({ homebrew: true, agent: '~/Library/LaunchAgents/dev.llm-bar.serve.plist', on: false }, { serve: false });
+  assert.equal(got.serving, false);
+  assert.match(got.text, /serve isn’t running yet/);
+  assert.equal(steps.loginWait({ homebrew: true }, null).serving, false, 'no status yet is serve not answering');
+  assert.equal(globalThis.LLMBarSteps.loginWait, steps.loginWait, 'the page\'s script reads the same functions');
+});
+
+test('loginWait: Homebrew, serve answering', () => {
+  const got = steps.loginWait({ homebrew: true, on: false }, { serve: true, status: { devices: [] } });
+  assert.equal(got.serving, true);
+  assert.match(got.text, /serve is running/);
+});
+
+// R2.10: once brew services start llm-bar ends, the page says whether it
+// started serve, with brew's last line when it didn't.
+test('brewStartText', () => {
+  const last = 'Error: Failure while executing; `/bin/launchctl bootstrap gui/501` exited with 5.';
+  const failed = steps.brewStartText({ ok: false, last });
+  assert.ok(failed.includes(last), failed);
+  assert.match(failed, /didn’t start/);
+  assert.match(steps.brewStartText({ ok: true }), /started.*checking/);
+  assert.equal(globalThis.LLMBarSteps.brewStartText, steps.brewStartText, 'the page\'s script reads the same functions');
+});
+
+// R2.2, R2.3: the page reads the line again at most every LINE_REREAD_MS, on
+// the event stream's status (about every 2 s), so Run at login turns done
+// within 5 s of serve answering.
+test('steps: the line is read again within 5 s', () => {
+  assert.equal(typeof steps.LINE_REREAD_MS, 'number');
+  assert.ok(steps.LINE_REREAD_MS > 0 && steps.LINE_REREAD_MS <= 5000, `LINE_REREAD_MS is ${steps.LINE_REREAD_MS}; want at most 5000`);
+  assert.equal(globalThis.LLMBarSteps.LINE_REREAD_MS, steps.LINE_REREAD_MS);
+});
+
+// Phase 6's R2.4, a guard (it holds already): First board lists Run at login
+// among what it waits for while its station isn't done, so a newcomer who
+// moved on with serve down is sent back to it.
+test('firstBoardWaitsFor: login not done', () => {
+  const a = answer('first-run');
+  assert.notEqual(a.stations.find((s) => s.id === 'login').state, 'done');
+  assert.ok(steps.firstBoardWaitsFor(a).includes('login'));
+  const rest = { ...a, stations: a.stations.map((s) => (s.id === 'login' || s.id === 'board' ? s : { ...s, state: 'done' })) };
+  assert.deepEqual(steps.firstBoardWaitsFor(rest), ['login']);
+});
+
+// Phase 6's R3.1, D80: serve sends a board only in a session (ADR 0008), so
+// once the bar links, First board says to tap its screen. The answer is
+// linked.json's before the board was sent, as boardFacts gives it: progress
+// linked, the bar listed, and the station not done.
+function linkedNothingSent() {
+  const a = answer('linked');
+  return {
+    ...a,
+    stations: a.stations.map((s) => (s.id === 'board' ? { id: 'board', state: 'to_do', facts: { progress: 'linked', linked: ['bar-01'] } } : s)),
+  };
+}
+
+test('boardPrompt: linked, nothing sent', () => {
+  assert.equal(steps.boardPrompt(linkedNothingSent()), 'Your bar is linked. Tap its screen to start a session: the first board follows.');
+  assert.equal(globalThis.LLMBarSteps.boardPrompt, steps.boardPrompt, 'the page\'s script reads the same functions');
+});
+
+// R3.1: the prompt is for a linked bar only: before one links (paired,
+// waiting; or no bar yet) there's nothing to tap.
+test('boardPrompt: sent', () => {
+  assert.equal(answer('linked').stations.find((s) => s.id === 'board').state, 'done');
+  assert.equal(steps.boardPrompt(answer('linked')), '');
+  assert.equal(steps.boardPrompt(answer('set-up')), '');
+  assert.equal(steps.boardPrompt(answer('paired')), '', 'paired, nothing linked');
+  assert.equal(steps.boardPrompt(answer('first-run')), '', 'no bar');
+});
+
+// Phase 6's R4.1, D81: the Pair station says why the bar would refuse the
+// Mac's name, before pairing: over 58 bytes, the limit; not in the bar's
+// form, or no local hostname, the form. Both say where to change it.
+function withHostRefused(refused) {
+  const a = answer('first-run');
+  return { ...a, stations: a.stations.map((s) => (s.id === 'pair' ? { ...s, facts: { host_refused: refused } } : s)) };
+}
+
+test('pairHostText', () => {
+  const where = 'System Settings › General › Sharing › Local hostname';
+  const length = steps.pairHostText(withHostRefused({ case: 'length', bytes: 59 }));
+  assert.ok(length.includes('59') && length.includes('58') && length.includes(where), length);
+  const form = steps.pairHostText(withHostRefused({ case: 'form' }));
+  assert.ok(form.includes('letters, digits and hyphens') && form.includes(where), form);
+  assert.notEqual(form, length, 'the two cases have their own words');
+  assert.equal(steps.pairHostText(answer('first-run')), '', 'no host_refused');
+  assert.equal(steps.pairHostText(answer('usb-offer')), '', 'an offer out, and no host_refused');
+  assert.equal(globalThis.LLMBarSteps.pairHostText, steps.pairHostText, 'the page\'s script reads the same functions');
+});
+
+// Phase 6's R4.4, R4.7, D81: while the Mac's name is refused, the Pair
+// station offers a field for a host the bar can reach this Mac by; for an IP
+// address, it says the bar loses this Mac if the address changes.
+test('pairHostField', () => {
+  const refused = withHostRefused({ case: 'length', bytes: 59 });
+  const named = steps.pairHostField(refused, 'mac-mini.local');
+  assert.ok(named, 'with host_refused, the panel has the field');
+  assert.equal(named.label, 'Or give a host the bar can reach this Mac by');
+  assert.equal(named.ok, true);
+  assert.equal(named.ipLine, '', 'a .local name: no line about the address');
+  const ip = steps.pairHostField(refused, '192.168.1.20');
+  assert.equal(ip.ok, true);
+  assert.equal(ip.ipLine, 'The bar loses this Mac if its address changes.');
+  assert.equal(steps.pairHostField(withHostRefused({ case: 'form' }), 'fe80::1').ipLine, 'The bar loses this Mac if its address changes.', 'an IPv6 address');
+  assert.equal(steps.pairHostField(refused, '').ok, false, 'an empty field starts nothing');
+  assert.equal(steps.pairHostField(refused, 'localhost').ok, false);
+  assert.equal(steps.pairHostField(answer('first-run'), 'mac-mini.local'), null, 'without host_refused, no field');
+  assert.equal(globalThis.LLMBarSteps.pairHostField, steps.pairHostField, 'the page\'s script reads the same functions');
+});
+
+// D81: a JavaScript copy of provision.HostAllowed, and the loopback check,
+// enables the start button; the server's 400 stays the real check.
+test('hostLooksAllowed', () => {
+  for (const host of ['mac-mini.local', '192.168.1.20', 'fe80::1']) assert.equal(steps.hostLooksAllowed(host), true, host);
+  for (const host of ['bad host!', 'a'.repeat(65), '', 'localhost', 'LocalHost', 'bar.localhost', '127.0.0.1', '127.8.8.8', '::1', '0:0:0:0:0:0:0:1']) {
+    assert.equal(steps.hostLooksAllowed(host), false, host);
+  }
+  assert.equal(steps.hostLooksAllowed('a'.repeat(64)), true, '64 characters is the most');
+  assert.equal(globalThis.LLMBarSteps.hostLooksAllowed, steps.hostLooksAllowed, 'the page\'s script reads the same functions');
+});
+
+// D89 (lane page's review, finding 3): the bar reads inet_aton's numeric
+// forms as an address before any DNS, so each of these is 127.0.0.1, the bar
+// itself, as pairHost reads them. ::ffff:127.0.0.1, which the server already
+// refuses, is the loopback too. Other addresses still pass.
+test('hostLooksAllowed: short loopback forms', () => {
+  for (const host of ['127.1', '127.0.1', '0x7f.1', '0177.0.0.1', '2130706433', '::ffff:127.0.0.1']) {
+    assert.equal(steps.hostLooksAllowed(host), false, host);
+  }
+  for (const host of ['10.1.2.3', '192.168.1.20']) assert.equal(steps.hostLooksAllowed(host), true, host);
+});
+
+// Phase 6's R5.1, D82 (C37): a second click, or a second tab, sends the
+// confirm again once the first has paired the bar, and gets 409, since no
+// pairing waits for it. The page reads the line again first: if the Pair
+// station lists the bar it's pairing among bars, the pairing carried on, and
+// the bar joins. The bar being paired is the page's, {name, again}.
+function withBars(bars) {
+  const a = answer('first-run');
+  return { ...a, stations: a.stations.map((s) => (s.id === 'pair' ? { id: 'pair', state: 'done', facts: { bars } } : s)) };
+}
+const noPairing = { error: 'no pairing is waiting for its confirm: start one with Pair' };
+
+test('afterConfirm: 409, the bar paired', () => {
+  const bar01 = { name: 'bar-01', again: false };
+  assert.deepEqual(steps.afterConfirm(409, noPairing, withBars(['bar-01']), bar01), { state: 'joining' });
+  assert.deepEqual(steps.afterConfirm(409, noPairing, withBars(['kitchen', 'bar-01']), bar01), { state: 'joining' }, 'among other bars');
+  assert.deepEqual(steps.afterConfirm(409, noPairing, answer('paired'), bar01), { state: 'joining' }, 'paired.json, as the server answers it');
+  assert.deepEqual(steps.afterConfirm(409, noPairing, withBars(['kitchen']), bar01), { state: 'idle', detail: noPairing.error }, 'another bar alone');
+  assert.equal(globalThis.LLMBarSteps.afterConfirm, steps.afterConfirm, 'the page\'s script reads the same functions');
+});
+
+// R5.2: a 409 with no such bar on the line goes back to the start, with why,
+// as before. A "Pair it again" had its name among bars before this pairing,
+// so bars can't show this one ended paired: back to the start too.
+test('afterConfirm: 409, nothing paired', () => {
+  const bar01 = { name: 'bar-01', again: false };
+  assert.deepEqual(steps.afterConfirm(409, noPairing, answer('first-run'), bar01), { state: 'idle', detail: noPairing.error });
+  assert.deepEqual(steps.afterConfirm(409, noPairing, withBars([]), bar01), { state: 'idle', detail: noPairing.error }, 'no bars');
+  assert.deepEqual(steps.afterConfirm(409, noPairing, withBars(['bar-01']), { name: 'bar-01', again: true }), { state: 'idle', detail: noPairing.error }, 'pair it again');
+  assert.deepEqual(steps.afterConfirm(409, noPairing), { state: 'idle', detail: noPairing.error }, 'no line read');
+  assert.equal(steps.afterConfirm(409, {}, answer('first-run'), bar01).state, 'idle');
+});
+
 // C22: "Use the known name" for a near miss changed nothing when the name was
 // typed with a stray space: the check sends names trimmed, and the page
 // compared them untrimmed.

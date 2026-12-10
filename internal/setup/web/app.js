@@ -99,7 +99,7 @@
     firmware: null, ports: [], devices: [], login: null, loginPlan: null, tests: {}, keyEdit: {}, confirm: null,
     wifi: [{ ssid: '', password: '', show: false }], nearMisses: [], perTask: false, flashing: false, stopped: false,
     stillToDo: [], /* the stations whose parts the last check or save found missing (D52) */
-    pair: { state: 'idle', port: '', name: 'bar-01', again: false, answer: null, detail: '', join: null },
+    pair: { state: 'idle', port: '', name: 'bar-01', again: false, host: '', answer: null, detail: '', join: null },
     pvKind: 'board',
   };
 
@@ -616,7 +616,7 @@
       h('div', {}, h('div', { class: 'nm' }, name), sub ? h('div', { class: 'sub' }, sub) : null, fix ? h('div', { class: 'sub' }, fix) : null), h('div', { class: 'v' }, v || ''));
   }
 
-  /** A command to run in Terminal, with Copy: the page runs none (D48). */
+  /** A command to run in Terminal, with Copy (D48): the page runs none of them, but Start serve now's brew services start llm-bar (D78). */
   function cmd(text) {
     return h('div', { class: 'cmd' }, h('code', {}, text), h('button', {
       class: 'btn', on: { click: () => { if (navigator.clipboard) navigator.clipboard.writeText(text); toast('Copied'); } },
@@ -784,8 +784,10 @@
 
   async function startPairing() {
     const p = S.pair;
+    /* a host for this pairing only, while the bar would refuse this Mac's name (phase 6's R4.4 to R4.6, D81) */
+    const host = STEPS.pairHostField(line(), p.host) ? p.host.trim() : undefined;
     pairState('offering', { detail: '', answer: null, join: null });
-    const { status, data } = await api('POST', '/api/pair', { port: p.port, name: p.name.trim() || 'bar-01', again: p.again });
+    const { status, data } = await api('POST', '/api/pair', { port: p.port, name: p.name.trim() || 'bar-01', again: p.again, host });
     if (status !== 200) return pairState('idle', { detail: data.error || 'The bar didn’t answer.' });
     pairState('offered', { answer: data, offeredAt: Date.now() });
     refreshSetup();
@@ -796,12 +798,22 @@
     pairState('sending');
     const { status, data } = await api('POST', '/api/pair/confirm', { fingerprint: p.answer.bar_fingerprint, wifi });
     /* steps.mjs's (C18): a 400 sent nothing, and the pairing waits (a network the bar wouldn't take: fix it here, or
-     * cancel); a 409, no pairing waits for this confirm, or another answer than ok: back to the start, with why */
-    const next = STEPS.afterConfirm(status, data);
+     * cancel); a 409, no pairing waits for this confirm, or another answer than ok: back to the start, with why. A 409
+     * once the bar paired is a confirm sent twice (a second click, or a second tab: phase 6's D82, C37), so the line is
+     * read again first, and the bar this page is pairing among its bars goes on to joining */
+    if (status === 409) await refreshSetup();
+    const next = STEPS.afterConfirm(status, data, line(), { name: p.answer.name, again: p.again });
     if (next.state === 'offered') return pairState('offered', { detail: next.detail });
     if (next.state === 'idle') return pairState('idle', { answer: null, detail: next.detail });
-    S.wifi = [{ ssid: '', password: '', show: false }]; /* sent: the page holds them no longer */
-    pairState('joining', { sent: wifi.map((n) => n.ssid) });
+    S.wifi = [{ ssid: '', password: '', show: false }]; /* sent, here or by the other confirm: the page holds them no longer */
+    if (status === 409) {
+      /* no join watch of this page's own: the other confirm's has the slot, and a second would get 409, or, once that
+       * one ended, open the bar's port again, which resets the bar. The line's re-read shows the link */
+      pairState('joining', { sent: [], watch: false });
+      await loadDevices();
+      return;
+    }
+    pairState('joining', { sent: wifi.map((n) => n.ssid), watch: true });
     await loadDevices();
     refreshSetup();
     const join = await api('POST', '/api/pair/join', {});
@@ -821,6 +833,10 @@
     if (p.state === 'idle') {
       if (!hasSerial) out.push(h('p', { class: 'hint' }, 'This page pairs through llm-bar, not the browser: any browser works here.'));
       if (stateOf('flash') !== 'done') out.push(h('div', { class: 'callout' }, h('b', {}, 'Flash first '), 'if the bar doesn’t show PAIR VIA USB.', acts(btn('Flash', () => go('flash')))));
+      /* the bar would refuse this Mac's name (phase 6's R4.1, D81): why, and how to change it, before pairing; the line
+       * reads the name again, so a renamed Mac clears it */
+      const hostWords = STEPS.pairHostText(line());
+      if (hostWords) out.push(h('div', { class: 'callout warn' }, h('b', {}, 'This Mac’s name: '), hostWords));
       if (!nets.length) {
         out.push(h('div', { class: 'callout warn' }, h('b', {}, 'Before pairing: '), 'give the bar its Wi-Fi networks.', acts(btn('Wi-Fi', () => go('wifi')))));
         return out;
@@ -833,8 +849,26 @@
       out.push(field('The bar’s port', 'It shows as /dev/cu.usbmodem…', port, ' ', btn('Look again', () => loadPorts().then(renderPanel), 'ghost')));
       out.push(field('Its name', 'How this Mac lists it', name));
       if (paired) out.push(field('Pair it again', 'This Mac has a bar of that name: replace its entry', toggle(p.again, () => { p.again = !p.again; renderPanel(); })));
+      /* while the bar would refuse this Mac's name, a host it can call instead, which enables the start button once it
+       * looks allowed (D81): the field and the line change as it's typed in, without drawing the panel again */
+      const hostField = STEPS.pairHostField(line(), p.host);
+      const canStart = (f) => !!p.port && (!hostWords || !!(f && f.ok));
+      const start = h('button', { class: 'btn primary', disabled: !canStart(hostField), on: { click: startPairing } }, 'Start pairing');
+      if (hostField) {
+        const host = h('input', { class: 'inp', value: p.host, placeholder: 'mac-mini.local or 192.168.1.20', maxlength: 64, autocomplete: 'off', spellcheck: 'false', 'aria-label': hostField.label });
+        const ipLine = h('p', { class: 'hint' }, hostField.ipLine);
+        ipLine.hidden = !hostField.ipLine;
+        host.addEventListener('input', () => {
+          p.host = host.value;
+          const f = STEPS.pairHostField(line(), p.host);
+          start.disabled = !canStart(f);
+          ipLine.textContent = f ? f.ipLine : '';
+          ipLine.hidden = !ipLine.textContent;
+        });
+        out.push(field(hostField.label, 'For this pairing only: its name on your network, or its address', host), ipLine);
+      }
       if (p.detail) out.push(h('div', { class: 'callout warn' }, p.detail));
-      out.push(acts(h('button', { class: 'btn primary', disabled: !p.port, on: { click: startPairing } }, 'Start pairing')));
+      out.push(acts(start));
       return out;
     }
     if (p.state === 'offering' || p.state === 'sending') {
@@ -852,7 +886,12 @@
       return out;
     }
     const ssid = (p.sent || [])[0] || 'your Wi-Fi';
-    if (p.state === 'joining') {
+    if (p.state === 'joining' && p.watch === false) {
+      /* paired by another confirm (D82): that one follows the bar's log; this page shows the link on the line */
+      out.push(h('div', { class: 'callout' }, h('span', { class: 'wait' }), '  ', h('b', {}, p.answer.name + ' is paired. '),
+        'Another confirm sent its Wi-Fi networks (a second click, or this page open in another tab), so it restarts and joins them. First board shows when it calls this Mac.'));
+      out.push(acts(spacer(), nextBtn('pair')));
+    } else if (p.state === 'joining') {
       out.push(h('div', { class: 'callout' }, h('span', { class: 'wait' }), '  ', h('b', {}, 'Sent. '), 'The bar restarts and joins ' + ssid + '. This page reads its log over USB to tell you how that went.'));
     } else if (p.state === 'joined') {
       out.push(h('div', { class: 'callout ok' }, h('b', {}, p.answer.name + ' joined. '), (p.join && p.join.detail) || '', ' It’s kept in devices.toml, with its full key, and calls this Mac now.'));
@@ -899,17 +938,35 @@
     refreshSetup();
   }
 
+  /** Start serve now, on Homebrew (phase 6's D78): POST /api/login/brew runs brew services start llm-bar, one run at a time. */
+  async function startServeNow() {
+    if (S.brewBusy) return;
+    S.brewBusy = true;
+    S.brewNote = 'Running brew services start llm-bar…';
+    renderPanel();
+    const { status, data } = await api('POST', '/api/login/brew', {});
+    S.brewBusy = false;
+    S.brewNote = status === 200 ? STEPS.brewStartText(data) : data.error || 'Start serve now didn’t run.';
+    renderPanel();
+    refreshSetup();
+  }
+
   function loginPanel(inManage) {
     const l = S.login || {}, plan = S.loginPlan;
     const out = [inManage ? head(null, 'Run at login') : head('login', 'Start travel-bar with your Mac', 'llm-bar serve is what your bar calls. Run at login keeps it running, idle and silent until you start a session.')];
     if (l.homebrew) {
       /* Homebrew installed this llm-bar (phase 4's R8.6, D74): an agent would name its versioned folder, which brew upgrade
-       * removes, so the page writes none and shows Homebrew's command */
+       * removes, so the page writes none. Start serve now runs Homebrew's command, the page's one (phase 6's D78, ADR 0026);
+       * the command stays shown, to copy */
+      const wait = STEPS.loginWait(l, S.status);
       out.push(h('div', { class: 'callout' }, h('b', {}, 'Homebrew installed this llm-bar, '),
-        'so Homebrew’s own service runs it at login, from a path brew upgrade keeps. This page writes no file and runs no command. To start serve now and at each login, run this once in Terminal:'),
-      cmd('brew services start llm-bar'), h('p', { class: 'hint' }, 'To stop it, and not start it at login: brew services stop llm-bar'));
+        'so Homebrew’s own service runs it at login, from a path brew upgrade keeps. This page writes no file. To start serve now and at each login, Start serve now runs this one command, or run it once in Terminal:'),
+      cmd('brew services start llm-bar'));
+      out.push(h('div', { class: 'waits' }, check(wait.serving ? 'ok' : 'later', wait.text, '', wait.serving ? '' : h('span', { class: 'wait' }))));
+      if (S.brewNote) out.push(h('p', { class: 'hint' }, S.brewNote));
+      out.push(h('p', { class: 'hint' }, 'To stop it, and not start it at login: brew services stop llm-bar'));
       if (l.on) out.push(h('div', { class: 'callout warn' }, h('b', {}, 'A login item from this page also starts serve: '), l.agent || '', '. llm-bar doctor says how to remove one, so only one starts it.'));
-      out.push(acts(spacer(), inManage ? null : nextBtn('login')));
+      out.push(acts(btn(S.brewBusy ? 'Starting serve…' : 'Start serve now', startServeNow, wait.serving ? '' : 'primary'), spacer(), inManage ? null : nextBtn('login')));
       return out;
     }
     if (plan) {
@@ -923,7 +980,7 @@
     if (l.on && !l.other) {
       const running = stateOf('login') === 'done';
       out.push(h('div', { class: 'callout ' + (running ? 'ok' : '') }, h('b', {}, running ? 'llm-bar serve is running, ' : 'Written. '),
-        running ? 'and starts at each login. Its log is ~/.local/state/llm-bar/log/serve.log.' : 'It starts at your next login. To start it now, run this once in Terminal. This page runs no command itself.'));
+        running ? 'and starts at each login. Its log is ~/.local/state/llm-bar/log/serve.log.' : 'It starts at your next login. To start it now, run this once in Terminal: the page doesn’t run launchctl itself.'));
       for (const c of l.commands || []) out.push(cmd(c));
       out.push(acts(btn('Turn off', () => setLogin(false, false), 'ghost'), spacer(), inManage ? null : nextBtn('login')));
       return out;
@@ -949,6 +1006,9 @@
       check(serving ? 'ok' : 'later', 'llm-bar serve answers', '', serving ? '' : h('span', { class: 'wait' })),
       check(linked.length ? 'ok' : 'later', linked.length ? linked.join(', ') + ' is linked' : 'Your bar links', '', linked.length ? '' : h('span', { class: 'wait' })),
       check(sent ? 'ok' : 'later', 'The first board is sent', '', sent ? '' : h('span', { class: 'wait' }))));
+    /* serve sends a board only in a session (ADR 0008): once the bar links, the newcomer taps it (phase 6's R3.1, D80) */
+    const prompt = STEPS.boardPrompt(line());
+    if (prompt) out.push(h('div', { class: 'callout' }, prompt));
     const why = factsOf('board').why;
     if (why && !linked.length) {
       const fix = {
@@ -1442,6 +1502,7 @@
   }
 
   function onStatus(data) {
+    const wasServing = !!(S.status && S.status.serve);
     try {
       S.status = JSON.parse(data);
     } catch (err) {
@@ -1449,8 +1510,10 @@
     }
     renderSession();
     if (S.view === 'manage' && S.manage === 'mac') renderPanel();
-    /* the line again, at most every 4 s: serve's status moves Run at login, the bar's link and First board */
-    if (Date.now() - lastSetup >= 4000) refreshSetup();
+    /* Run at login's word on serve (phase 6's D78) follows the stream: its panel has no field to lose the focus of */
+    else if (S.view === 'setup' && S.station === 'login' && wasServing !== !!S.status.serve) renderPanel();
+    /* the line again, at most every LINE_REREAD_MS: serve's status moves Run at login, the bar's link and First board */
+    if (Date.now() - lastSetup >= STEPS.LINE_REREAD_MS) refreshSetup();
   }
 
   /* ---- the live output (D49, R11): setup's steps, serve's log and the bar's USB log, each line as text ---- */

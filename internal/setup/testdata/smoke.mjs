@@ -7,6 +7,15 @@
 // With $LLMBAR_FLOW=stops it runs the stops flow instead (checkpoint 11.2's F7 and F8): in the stops section, it
 // searches for "baker", adds the first stop offered, unticks that stop's routes, ticks its first route again,
 // saves, then removes the stop, and prints what the page showed and sent.
+//
+// With $LLMBAR_FLOW=pairhost (phase 6's D81) it types a network at Wi-Fi, opens Pair on a Mac whose name the bar
+// refuses, types hosts into its host field, and prints whether Start pairing was enabled and the address line shown.
+//
+// With $LLMBAR_FLOW=confirmtwice (phase 6's D82, C37) it starts a pairing at Pair, has another tab's confirm pair the
+// bar, then confirms on the page, and prints what the page then showed and whether it started a join watch.
+//
+// With $LLMBAR_FLOW=startserve (phase 6's D78) it opens Run at login on a Homebrew install, clicks Start serve now,
+// and prints what the panel said before and after, and the page's POST /api/login/brew requests.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -101,6 +110,7 @@ globalThis.location = { pathname: '/', search: '', hash: key ? '#k=' + key : '' 
 globalThis.history = { replaceState(state, title, url) { location.hash = ''; location.replaced = String(url); } };
 const realFetch = globalThis.fetch;
 const sent = []; /* each request the page made, once answered: its path, body and status */
+const asked = []; /* each request's path, as the page made it, answered or not */
 /* The live output's stream (C23): how many times it was opened; and, in the reconnect flow, breakStreams ends the
  * first, as a dropped connection would, so the page opens it again */
 let streamsOpened = 0, breakStreams = null;
@@ -131,6 +141,7 @@ const breakable = (resp) => {
 globalThis.fetch = async (path, opts = {}) => {
   const headers = opts.headers || {};
   if (path.startsWith('/api/') && headers['X-LLMBar-Key'] !== key) errors.push('an /api/ request went without the page\'s key: ' + path);
+  asked.push(path);
   const resp = await realFetch(origin + path, {
     ...opts, headers: { ...headers, Cookie: cookie, ...(opts.method && opts.method !== 'GET' ? { Origin: origin } : {}) },
   });
@@ -264,6 +275,90 @@ if (process.env.LLMBAR_FLOW === 'reconnect') {
   breakStreams();
   await wait(4500);
   process.stdout.write(JSON.stringify({ errors, reconnect: { before, after: byId.term.children.length, opened: streamsOpened } }) + '\n');
+  process.exit(0);
+}
+
+if (process.env.LLMBAR_FLOW === 'pairhost') {
+  /* Phase 6's R4.1, R4.4, R4.7: a Mac whose name the bar refuses. With a network typed at Wi-Fi, Pair says why, and
+   * its host field enables Start pairing as what's typed in it looks allowed, with the line about an address */
+  await openStation('wifi');
+  const ssid = all(byId.panel).find((e) => e.tag === 'input' && e.attrs['aria-label'] === 'Network name 1');
+  ssid.value = 'HomeNet-2G';
+  ssid.fire('input');
+  await openStation('pair');
+  await wait(400);
+  const start = () => all(byId.panel).find((e) => e.tag === 'button' && e.textContent === 'Start pairing');
+  const off = (b) => (b.disabled !== undefined ? !!b.disabled : Object.prototype.hasOwnProperty.call(b.attrs, 'disabled'));
+  const host = all(byId.panel).find((e) => e.tag === 'input' && e.attrs['aria-label'] === 'Or give a host the bar can reach this Mac by');
+  const before = start() ? !off(start()) : null, typed = {};
+  for (const v of host ? ['192.168.1.20', 'localhost', 'mac-mini.local'] : []) {
+    host.value = v;
+    host.fire('input');
+    const line = all(byId.panel).find((e) => e.tag === 'p' && e.className === 'hint' && e.textContent.includes('address changes'));
+    typed[v] = { start: !off(start()), ipLine: !!line && !line.hidden };
+  }
+  process.stdout.write(JSON.stringify({ errors, pairhost: { text: byId.panel.textContent, field: !!host, before, typed } }) + '\n');
+  process.exit(0);
+}
+
+if (process.env.LLMBAR_FLOW === 'startserve') {
+  /* Phase 6's R2.1, R2.10, D78 (a guard added at the lane's review): Run at login on a Homebrew install says serve
+   * isn't running yet, beside brew services start llm-bar and Start serve now; a click posts /api/login/brew, and the
+   * panel then says how that went */
+  await openStation('login');
+  await wait(400);
+  const button = () => all(byId.panel).find((e) => e.tag === 'button' && e.textContent === 'Start serve now');
+  const before = byId.panel.textContent, drawn = !!button();
+  if (drawn) button().fire('click');
+  await until(() => sent.some((r) => r.path === '/api/login/brew') && !byId.panel.textContent.includes('Running brew services'));
+  await wait(200);
+  process.stdout.write(JSON.stringify({
+    errors, startserve: { before, drawn, after: byId.panel.textContent, posts: sent.filter((r) => r.path === '/api/login/brew').map((r) => r.status) },
+  }) + '\n');
+  process.exit(0);
+}
+
+if (process.env.LLMBAR_FLOW === 'confirmtwice') {
+  /* Phase 6's R5.1, D82 (C37): a pairing confirmed twice. With a network typed at Wi-Fi, the page starts a pairing at
+   * Pair. Another tab's confirm, sent here with the page's cookie and key and the bar's fingerprint as the page shows
+   * it, pairs the bar; then the page's own confirm gets 409 */
+  const pass = 'wifi-PLANTED-13';
+  await openStation('wifi');
+  const input = (label) => all(byId.panel).find((e) => e.tag === 'input' && e.attrs['aria-label'] === label);
+  for (const [label, v] of [['Network name 1', 'HomeNet-2G'], ['Password 1', pass]]) {
+    input(label).value = v;
+    input(label).fire('input');
+  }
+  await openStation('pair');
+  await wait(400);
+  const button = (text) => all(byId.panel).find((e) => e.tag === 'button' && e.textContent.startsWith(text));
+  const long = async (fn) => {
+    for (let t = 0; t < 15000 && !fn(); t += 50) await wait(50);
+    return fn();
+  };
+  button('Start pairing').fire('click');
+  const confirm = await long(() => button('They match'));
+  if (!confirm) {
+    process.stdout.write(JSON.stringify({ errors: [...errors, 'no offer: ' + byId.panel.textContent] }) + '\n');
+    process.exit(0);
+  }
+  const fp = all(byId.panel).filter((e) => e.className === 'fp').find((e) => e.children[0].textContent.startsWith('The bar'));
+  const other = await realFetch(origin + '/api/pair/confirm', {
+    method: 'POST',
+    headers: { 'X-LLMBar-Key': key, 'Content-Type': 'application/json', Cookie: cookie, Origin: origin },
+    body: JSON.stringify({ fingerprint: fp.children[1].textContent, wifi: [{ ssid: 'HomeNet-2G', password: pass }] }),
+  });
+  const otherResult = (await other.json()).result;
+  confirm.fire('click');
+  await long(() => sent.some((r) => r.path === '/api/pair/confirm') && !byId.panel.textContent.includes('Waiting for BOOT'));
+  await wait(500);
+  const mine = sent.find((r) => r.path === '/api/pair/confirm');
+  process.stdout.write(JSON.stringify({
+    errors, confirmtwice: {
+      other: { status: other.status, result: otherResult }, page: mine ? mine.status : 0, text: byId.panel.textContent,
+      next: !!button('Next: '), joins: asked.filter((p) => p === '/api/pair/join').length,
+    },
+  }) + '\n');
   process.exit(0);
 }
 

@@ -52,7 +52,14 @@ type setupPage struct {
 // spends its token as the browser does. It's interrupted when the test ends.
 func (r *rig) startSetup(t *testing.T, profile string) *setupPage {
 	t.Helper()
-	cmd := exec.Command(llmBar, "setup", "-c", r.app, "--profile", profile, "--no-open")
+	return r.startSetupWith(t, llmBar, profile)
+}
+
+// startSetupWith is startSetup with bin as the llm-bar that runs setup, and
+// extra after its flags (phase 6's 1.6: a Homebrew-shaped install's).
+func (r *rig) startSetupWith(t *testing.T, bin, profile string, extra ...string) *setupPage {
+	t.Helper()
+	cmd := exec.Command(bin, append([]string{"setup", "-c", r.app, "--profile", profile, "--no-open"}, extra...)...)
 	cmd.Env = append(os.Environ(), "HOME="+r.home)
 	cmd.Stderr = r.stderr
 	out, err := cmd.StdoutPipe()

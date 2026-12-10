@@ -530,14 +530,14 @@ func TestSetupOffersTheAppsBarName(t *testing.T) {
 }
 
 // TestManageSaysLLMBarsVersion (S2-2; R10.1, R13.4): Manage's This Mac
-// shows llm-bar's version, phase 4's 1.0.0 (its D72), from GET
+// shows llm-bar's version, phase 6's 1.0.1 (its R7.1), from GET
 // /api/firmware, with a firmware folder or without one.
 func TestManageSaysLLMBarsVersion(t *testing.T) {
 	cfg, _ := newcomerConfig(t)
-	for _, firmware := range []string{"", releaseDir(t, "1.0.0")} {
+	for _, firmware := range []string{"", releaseDir(t, "1.0.1")} {
 		cfg.Firmware = firmware
-		if got := openPage(t, cfg).apiFirmware(); got.LLMBar != "1.0.0" {
-			t.Errorf("GET /api/firmware with firmware %q: llm-bar's version %q; want 1.0.0 (R13.4)", firmware, got.LLMBar)
+		if got := openPage(t, cfg).apiFirmware(); got.LLMBar != "1.0.1" {
+			t.Errorf("GET /api/firmware with firmware %q: llm-bar's version %q; want 1.0.1 (R13.4)", firmware, got.LLMBar)
 		}
 	}
 }

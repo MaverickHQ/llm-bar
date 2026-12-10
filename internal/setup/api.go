@@ -197,11 +197,25 @@ type NearMiss struct {
 
 // PairRequest is POST /api/pair's body (D46; lane pair, pair.go): it opens
 // the port and sends the offer. Again is for a bar devices.toml already
-// holds, as provision --pair-again (ADR 0020's decision 6).
+// holds, as provision --pair-again (ADR 0020's decision 6). Host, if given,
+// is the host the bar calls this Mac at, for this pairing only, in place of
+// <LocalHostName>.local, for a Mac whose name the bar refuses (phase 6's
+// R4.4 to R4.6, D81).
 type PairRequest struct {
 	Port  string `json:"port"`
 	Name  string `json:"name"`
 	Again bool   `json:"again,omitempty"`
+	Host  string `json:"host,omitempty"`
+}
+
+// HostRefused is the Pair station's host_refused fact (phase 6's R4.1,
+// D81): the Mac's name makes a host, <name>.local, that the bar refuses.
+// Case is "length" for a name over 58 bytes (maxMacName), with Bytes its length;
+// "form" for one with a character outside letters, digits and hyphens, or no
+// local hostname at all.
+type HostRefused struct {
+	Case  string `json:"case"`
+	Bytes int    `json:"bytes,omitempty"`
 }
 
 // PairAnswer is POST /api/pair's, once the bar has the offer: both full
@@ -288,7 +302,8 @@ type LoginRequest struct {
 }
 
 // LoginAnswer is GET /api/login's and POST /api/login's: the agent, and the
-// commands to run in Terminal. The page runs none (decision 8).
+// commands to run in Terminal. The page runs none of them (decision 8); on
+// a Homebrew install, Start serve now is POST /api/login/brew's (D78).
 type LoginAnswer struct {
 	// Agent is the agent's path, and On whether it's there.
 	Agent string `json:"agent"`
@@ -302,6 +317,14 @@ type LoginAnswer struct {
 	// Written is true when this call wrote or removed the agent.
 	Written  bool     `json:"written,omitempty"`
 	Commands []string `json:"commands,omitempty"`
+}
+
+// BrewAnswer is POST /api/login/brew's (phase 6's D78; lane page,
+// login_brew.go): whether brew services start llm-bar exited 0, and, when
+// it didn't, its last line of output, or why it didn't run to the end.
+type BrewAnswer struct {
+	OK   bool   `json:"ok"`
+	Last string `json:"last,omitempty"`
 }
 
 // A StreamLine is one event of GET /api/streams (D49; lane page,

@@ -9,7 +9,7 @@
     {"id": "look", "state": "done"},
     {"id": "flash", "state": "done"},
     {"id": "wifi", "state": "done"},
-    {"id": "pair", "state": "done"},
+    {"id": "pair", "state": "done", "facts": {"bars": ["bar-01"]}},
     {"id": "login", "state": "done"},
     {"id": "board", "state": "done", "facts": {"progress": "board_sent", "linked": ["bar-01"]}}
   ]

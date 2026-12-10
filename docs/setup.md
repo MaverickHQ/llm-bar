@@ -23,7 +23,7 @@ brew install maverickhq/tap/llm-bar
 llm-bar setup
 ```
 
-Homebrew installs a bottle built by the release, so it needs no build tools. Its Run at login is Homebrew's own service, `brew services start llm-bar` (§10. Run at login). To update:
+Homebrew installs a bottle built by the release, so it needs no build tools. Its Run at login is Homebrew's own service, `brew services start llm-bar`, which the page's Run at login station starts for you (§10. Run at login). To update:
 
 ```sh
 brew upgrade llm-bar
@@ -34,8 +34,8 @@ llm-bar setup            # then Manage → The bar → Update, to match the bar'
 **From a release's archive,** downloaded with `curl` and checked as the README's §Without Homebrew says:
 
 ```sh
-tar -xzf llm-bar-1.0.0-darwin-arm64.tar.gz
-llm-bar-1.0.0-darwin-arm64/bin/llm-bar setup
+tar -xzf llm-bar-1.0.1-darwin-arm64.tar.gz
+llm-bar-1.0.1-darwin-arm64/bin/llm-bar setup
 ```
 
 Keep the folder where it is: run at login runs this `llm-bar` by its path, so move the folder first if you want it elsewhere. The commands below are written as `llm-bar`: put the folder's `bin` on your `PATH`, or give its path.
@@ -52,9 +52,9 @@ Either way, `setup` prints the page's address and opens it in your browser.
 | `share/llm-bar/firmware/` | The bar's firmware: `manifest.json` and the images it names |
 | `LICENSE`, `THIRD_PARTY.md`, `licenses/` | The licences |
 
-**The share folder.** `llm-bar` finds `share/llm-bar` beside its own real path, `bin/../share/llm-bar`, so a symlink to `bin/llm-bar` finds it too. With it, `setup`, `serve`, `doctor` and `key` take the app there unless `-c` names another, and `setup --firmware` defaults to the firmware there. `check` still needs `-c`: with the archive, `-c llm-bar-1.0.0-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml`; with Homebrew, `-c "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"`. `$LLMBAR_SHARE` names another share folder, for tests. In a checkout, `make build` makes no share folder: give `-c apps/travel-bar/llm-bar.toml`, and `--firmware device/build` to flash your own build.
+**The share folder.** `llm-bar` finds `share/llm-bar` beside its own real path, `bin/../share/llm-bar`, so a symlink to `bin/llm-bar` finds it too. With it, `setup`, `serve`, `doctor` and `key` take the app there unless `-c` names another, and `setup --firmware` defaults to the firmware there. `check` still needs `-c`: with the archive, `-c llm-bar-1.0.1-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml`; with Homebrew, `-c "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"`. `$LLMBAR_SHARE` names another share folder, for tests. In a checkout, `make build` makes no share folder: give `-c apps/travel-bar/llm-bar.toml`, and `--firmware device/build` to flash your own build.
 
-**llm-bar's version** is the firmware's: 1.0.0, in `llm-bar --version`, the archive's name, the firmware's manifest, and the bar's hello.
+**llm-bar's version** is the firmware's: 1.0.1, in `llm-bar --version`, the archive's name, the firmware's manifest, and the bar's hello.
 
 **It isn't signed with an Apple Developer ID.** Homebrew and `curl` don't mark what they download as quarantined, so macOS runs it. A copy downloaded with a browser is quarantined, and macOS's Gatekeeper refuses to open it: download with `curl` instead. The release's `SHA256SUMS` and build attestations are what vouch for it.
 
@@ -117,7 +117,7 @@ llm-bar doctor --live    # and one call with each key that's set, to its service
 | The TfL key, each provider's key | `key:<name>` | Set. A provider no op calls is unused, and passes. With `--live`, its service takes it |
 | Port 2278 | `port` | Free, or held by `llm-bar serve` |
 | The firewall | `firewall` | Off, or on and not blocking this `llm-bar`. The firewall can't say whether it was ever asked: a new `llm-bar` it hasn't seen is "not blocked" too, and macOS asks the first time `serve` listens |
-| Run at login | `login` | The launchd agent runs this `llm-bar`, and `serve` answers |
+| Run at login | `login` | The page's launchd agent, or with Homebrew its service under either of its names, runs this `llm-bar`, and `serve` answers |
 | llm-bar serve | `serve` | Its control socket answers |
 | Each paired bar | `bar:<name>` | It's linked to `serve` |
 | Each linked bar's firmware | `firmware:<name>` | It's the firmware shipped with this `llm-bar` |
@@ -174,7 +174,7 @@ daily_usd = 1.00
 
 ```sh
 llm-bar key set claude               # [llm] anthropic_api_key in secrets.toml
-APP=llm-bar-1.0.0-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml   # with Homebrew: "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"
+APP=llm-bar-1.0.1-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml   # with Homebrew: "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"
 llm-bar check -c "$APP" --live       # reads ~/.config/llm-bar/travel-bar.toml, the page's profile
 ```
 
@@ -183,11 +183,11 @@ llm-bar check -c "$APP" --live       # reads ~/.config/llm-bar/travel-bar.toml, 
 ### 4. Stops
 
 Up to three stops. Each match shows its letter, which way it goes, its routes and its code. Pick the routes you take from each, and your walk to it. The first is `home`: the bar fetches its arrivals itself when the Mac is away. Search:
-- **by name,** such as `Oxford Circus`;
+- **by name,** such as `Oxford Circus`. TfL answers a name with groups of stops, and the page offers the stops in each group (below);
 - **by the 5-digit code** printed on the stop's sign, under its name, such as `71995`. When nothing matches, the page reminds you where the code is;
 - **by route,** such as `453`, once you have a home stop: that route's stops within 1 km of home, nearest first. Before you have one, the page asks you to search by name or code first.
 
-**Each side of the road is its own stop.** TfL also names the two together, a **stop pair**, under an id of its own, and a pair has no arrivals. So the page refuses a pair when you save, and shows its two stops, each with its letter, direction and code: pick the one on your side, going your way. `llm-bar check --live` refuses a pair too.
+**Each side of the road is its own stop.** TfL also names the two together, a **stop pair**, under an id of its own, and the stops around a junction, a **stop cluster**. Neither has arrivals of its own. So for a name, the page offers each stop in the pairs and clusters TfL matches, with its letter, which way it goes and its routes: pick the one on your side, going your way. A stop is offered once, even when TfL names it twice, and a search offers at most 30, in TfL's order. A place whose stop is a pair is refused when you save, and the page shows its two stops, each with its letter, direction and code. `llm-bar check --live` refuses a pair too.
 
 **Done when** the profile has a place with a stop and a route.
 
@@ -215,7 +215,7 @@ Your session's default length and its warning, quiet hours and planned sessions;
 
 The bar needs travel-bar's firmware, the one that came with this `llm-bar`. The page flashes it with ESP Web Tools, over WebSerial, in Chrome or Edge:
 1. Plug the bar into the Mac with a data cable.
-2. Press **Install travel-bar 1.0.0**, and pick the bar's port in the browser's list: it shows as USB JTAG/serial debug unit.
+2. Press **Install travel-bar 1.0.1**, and pick the bar's port in the browser's list: it shows as USB JTAG/serial debug unit.
 
 **A first install erases the bar.** Everything on it goes, whatever it ran before; travel-bar starts clean, and the bar shows PAIR VIA USB. The page warns you first. To update a bar that's paired already, use Manage → The bar → Update instead, which asks whether to erase and recommends Keep: that keeps its pairing and Wi-Fi networks.
 
@@ -263,6 +263,10 @@ A name the Mac already has a bar under offers **Pair it again**: the bar asks PA
 
 **The bar's name.** The page offers `bar-01`. travel-bar fits the AI's lines to the bar its app names, `[surface] device = "pager-01"`; with another name, `serve` logs that the ops fit their lines to no bar's measure, and a line the AI writes too long is cut on the bar with "…". With No AI, the name matters to nothing else.
 
+**This Mac's name.** The bar dials this Mac by its local hostname, as `<name>.local`, and takes a host of at most 64 bytes. So the name can be at most 58 bytes, of letters, digits and hyphens. Pair checks it before pairing starts. If it's too long, isn't in that form, or this Mac has no local hostname, the page says which, and Start pairing stays off until you either:
+- **set a shorter name,** in System Settings → General → Sharing → Local hostname. The next pairing uses it, with no need to restart `llm-bar setup`;
+- **or give a host** the bar can reach this Mac by, in the field Pair shows then: a shorter `.local` name, such as `mac-mini.local`, or this Mac's IP address on your Wi-Fi, such as `192.168.1.20`. It's letters, digits, `.`, `:` and `-`, at most 64 characters, and never this Mac's loopback, such as `localhost`, `127.0.0.1` or `::1`, which the bar can't reach. The page refuses one that isn't, saying why, and sends the bar nothing. The host is for that pairing only: the page keeps it nowhere, and the bar keeps it as the host it dials. **With an IP address, the bar loses this Mac if the address changes,** until you pair it again.
+
 **Done when** `devices.toml` holds a bar.
 
 **In the terminal.** `provision` pairs in the same two steps, and asks on the terminal whether the fingerprints match. Each password is one line of stdin, never an argument:
@@ -274,7 +278,7 @@ unset PASS
 llm-bar devices list
 ```
 
-The steps, the flags and `--pair-again` are in `docs/llm-bar.md` §Pairing.
+`provision` refuses a Mac name the bar can't take, before it sends anything; `--host` gives the bar another host, as the page's field does. The steps, the flags and `--pair-again` are in `docs/llm-bar.md` §Pairing.
 
 ### Firewall, only while it blocks
 
@@ -285,8 +289,8 @@ A new `llm-bar`, from an update or a rebuild, needs allowing again.
 **In the terminal:**
 
 ```sh
-sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add "$PWD/llm-bar-1.0.0-darwin-arm64/bin/llm-bar"
-sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$PWD/llm-bar-1.0.0-darwin-arm64/bin/llm-bar"
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add "$PWD/llm-bar-1.0.1-darwin-arm64/bin/llm-bar"
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$PWD/llm-bar-1.0.1-darwin-arm64/bin/llm-bar"
 llm-bar doctor
 ```
 
@@ -294,17 +298,26 @@ llm-bar doctor
 
 `llm-bar serve` is what the bar calls. Run at login keeps it running, idle and silent until you start a session.
 
-**With Homebrew,** the page writes no file. It gives you Homebrew's own service, to run once in Terminal:
+**With Homebrew,** the page writes no file. It uses Homebrew's own service:
 
 ```sh
 brew services start llm-bar
 ```
 
-That runs `serve` now and at every login, with travel-bar and your profile, restarts it if it fails, and logs to `$(brew --prefix)/var/log/llm-bar.log`. `brew services stop llm-bar` stops it. The page writes no agent of its own for a Homebrew install, since an agent names the version's folder, which `brew upgrade` removes. If both are there, `llm-bar doctor` warns of two starters, and says how to remove one.
+That runs `serve` now and at every login, with travel-bar and your profile, restarts it if it fails, and logs to `$(brew --prefix)/var/log/llm-bar.log`. `serve` makes that log readable by you alone, mode 0600, when it starts: it names your stops and your cards' lines. `brew services stop llm-bar` stops it. The page writes no agent of its own for a Homebrew install, since an agent names the version's folder, which `brew upgrade` removes. If both are there, `llm-bar doctor` warns of two starters, and says how to remove one.
+
+**Start serve now** runs that command for you. Or run it yourself in Terminal: the station shows it, with Copy. Under them, the station says whether `serve` is running: that it isn't running yet, until `serve` answers, then that it's running. The page asks at least every 5 s, and the station shows done within 5 s of `serve` answering. If the command fails, the page says so, with `brew`'s last line of output, and you can run it in Terminal to see the rest.
+
+**What Start serve now runs** is this one command and nothing else. The page runs it only when you press the button, and:
+- only for an `llm-bar` Homebrew installed, with the `brew` of that Homebrew, `<prefix>/bin/brew`, never one found on your `PATH`;
+- with no shell, and nothing from the page, your profile or the bar in its arguments;
+- with `HOMEBREW_NO_AUTO_UPDATE=1`, so it doesn't update Homebrew first, and for at most 60 s.
+
+It refuses, and says why, while a run is already going, or when the page's own login agent is there too, which would make two starters. **Next** moves on without it, and then First board names Run at login, with this command, as what it waits for.
 
 **From a release's archive,** Turn on run at login shows the one file the page will write, `~/Library/LaunchAgents/dev.llm-bar.serve.plist`, which runs this `llm-bar`'s `serve` with travel-bar and your profile at login, and logs to `~/.local/state/llm-bar/log/serve.log`. If an agent there runs another `llm-bar`, it names that one first. **Write the login item** writes it, and makes the log's folder, mode 0700.
 
-The page runs no command itself. It shows the one that starts `serve` now, with Copy, to run once in Terminal:
+Here the page runs no command itself. It shows the one that starts `serve` now, with Copy, to run once in Terminal:
 
 ```sh
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.llm-bar.serve.plist
@@ -312,7 +325,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.llm-bar.serve.plist
 
 Over an agent that was already there, it shows `launchctl bootout` first, then that. **Turn off** removes the agent, and shows `launchctl bootout gui/$(id -u)/dev.llm-bar.serve`, which stops it now.
 
-**Done when** the agent, or with Homebrew its service, runs this `llm-bar`, and `serve` answers: `doctor`'s `login` check passes.
+**Done when** the agent, or with Homebrew its service, runs this `llm-bar`, and `serve` answers: `doctor`'s `login` check passes. Homebrew's service file is `~/Library/LaunchAgents/sh.brew.llm-bar.plist`, or `homebrew.mxcl.llm-bar.plist` from an older Homebrew: either counts.
 
 **In the terminal:** with Homebrew, `brew services start llm-bar`, as above. From a checkout, `docs/llm-bar.md` §Run it at login fills in the template by hand. Or run `serve` yourself, in a terminal you keep open: `llm-bar serve`.
 
@@ -322,18 +335,18 @@ The last station waits for two things, and shows each as it happens:
 1. your bar links to `serve`;
 2. `serve` sends it its first board.
 
-Then it says **travel-bar is live**: tap the bar to start a session. To change anything later, run `llm-bar setup`: it opens on Manage.
+`serve` sends a board only in a session, and a linked bar with none shows its off screen: the clock, large, and the session lengths. So once the bar links, the station says: **Your bar is linked. Tap its screen to start a session: the first board follows.** Tap a length on the bar, or run `llm-bar on`. The station shows done within 5 s of the board going, and says **travel-bar is live**. To change anything later, run `llm-bar setup`: it opens on Manage.
 
 **If nothing has linked a minute after** the page started waiting, it names the likeliest cause, with a way to fix it:
 - the bar didn't join the Wi-Fi: the join watch's answer, and Change the Wi-Fi networks;
-- `serve` isn't answering: Run at login;
+- `serve` isn't answering: Run at login. With Homebrew, it names the command, `brew services start llm-bar`;
 - the firewall blocks `llm-bar`: the Firewall station.
 
 First board also lists any station still to do, such as no key or no stop.
 
 **Done when** `serve`'s status says a linked bar has been sent a board card.
 
-**In the terminal:** `llm-bar status` shows whether `serve` answers and each bar's link, and `llm-bar status --json` adds each linked bar's firmware (`fw`) and when it was sent its board (`board_sent`); `llm-bar doctor` names what's wrong; `tail -f ~/.local/state/llm-bar/log/serve.log` follows `serve`.
+**In the terminal:** `llm-bar status` shows whether `serve` answers and each bar's link, and `llm-bar status --json` adds each linked bar's firmware (`fw`) and when it was sent its board (`board_sent`); `llm-bar doctor` names what's wrong; `tail -f "$(brew --prefix)/var/log/llm-bar.log"` follows `serve` with Homebrew, and `tail -f ~/.local/state/llm-bar/log/serve.log` under the page's agent.
 
 ## Manage, after setup
 
@@ -384,12 +397,14 @@ The page writes only these files, each under your home folder:
 
 This Mac's station, like `doctor` and `serve`, makes llm-bar's folder, `~/.config/llm-bar/` (0700), and this Mac's key in it, `host_ed25519` and `host_ed25519.pub`, if they're missing.
 
-The page never writes a key or a password anywhere else: not into the profile, a log, the live output, a response or an address. It reads a key from its field once, writes it to the secrets file, and answers with its state only. It runs no `launchctl` command, and sends the bar a card or a verb only through `serve`.
+The page never writes a key or a password anywhere else: not into the profile, a log, the live output, a response or an address. It reads a key from its field once, writes it to the secrets file, and answers with its state only. It runs no `launchctl` command, and sends the bar a card or a verb only through `serve`. The one command it runs is `brew services start llm-bar`, on a Homebrew install, when you press Start serve now (§10. Run at login).
 
 ## When something's wrong
 
 - **Run `llm-bar doctor`.** Each failing check says how to fix it. `--live` tests the keys too.
 - **The bar shows PAIR VIA USB:** it isn't paired. Go to Pair.
+- **Pair says the bar can't take this Mac's name:** set a local hostname of at most 58 bytes, or give a host (§9. Pair).
+- **First board waits after the bar links:** tap the bar's screen to start a session (§11. First board).
 - **The bar doesn't link:** First board names the likeliest cause after a minute. The bar's own screen says what it's doing, and `serve`'s log is in the live output.
 - **The page says it's stopped:** `llm-bar setup` was ended, or stopped 5 minutes after its last tab closed. Run it again.
 - **This browser can't flash:** open the page's address in Chrome or Edge. Every other station works where you are.

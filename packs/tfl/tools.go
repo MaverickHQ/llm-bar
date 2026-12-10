@@ -229,13 +229,15 @@ func (s *settings) stopSearchTool(ctx context.Context, in json.RawMessage) (json
 }
 
 // A stopOut is a stop as stop_search and stop_details give it (phase 2's
-// R12.3, D34): its id, name, letter, towards and routes.
+// R12.3, D34): its id, name, letter, towards and routes; and, from
+// stop_details, a stop pair's or cluster's stops (phase 6's D77).
 type stopOut struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Letter  string   `json:"letter"`
-	Towards string   `json:"towards"`
-	Routes  []string `json:"routes"`
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	Letter  string    `json:"letter"`
+	Towards string    `json:"towards"`
+	Routes  []string  `json:"routes"`
+	Stops   []stopOut `json:"stops,omitempty"`
 }
 
 // A lineRef is one of a stop's lines in TfL's answers.
@@ -255,13 +257,46 @@ func routes(refs []lineRef) []string {
 // A stopPoint is one stop of /StopPoint/{ids}: the fields the pack uses.
 type stopPoint struct {
 	NaptanID   string    `json:"naptanId"`
+	StopType   string    `json:"stopType"`
 	CommonName string    `json:"commonName"`
 	StopLetter string    `json:"stopLetter"`
+	Indicator  string    `json:"indicator"`
 	Lines      []lineRef `json:"lines"`
 	Props      []struct {
 		Key   string `json:"key"`
 		Value string `json:"value"`
 	} `json:"additionalProperties"`
+	Children []stopPoint `json:"children"`
+}
+
+// asOut is st as stop_details gives it, with letter as its letter: its id,
+// name, towards (its Towards property) and routes.
+func (st stopPoint) asOut(letter string) stopOut {
+	o := stopOut{ID: st.NaptanID, Name: st.CommonName, Letter: letter, Routes: routes(st.Lines)}
+	for _, p := range st.Props {
+		if p.Key == "Towards" {
+			o.Towards = p.Value
+			break
+		}
+	}
+	return o
+}
+
+// groupStops are a stop pair's or a stop cluster's stops, as stop_details
+// gives them (phase 6's D77): its children that are bus stops, in TfL's
+// order, each with its letter, or else its indicator. Any other stop has
+// none.
+func (st stopPoint) groupStops() []stopOut {
+	if st.StopType != StopPair && st.StopType != stopCluster {
+		return nil
+	}
+	var out []stopOut
+	for _, c := range st.Children {
+		if c.StopType == busStop {
+			out = append(out, c.asOut(cmp.Or(c.StopLetter, c.Indicator)))
+		}
+	}
+	return out
 }
 
 // maxStopIDs is the most stops TfL's /StopPoint/{ids} takes in one GET: it
@@ -270,7 +305,8 @@ const maxStopIDs = 20
 
 // stopDetailsTool gives each of the stops asked for, by id, in the order
 // asked, from /StopPoint/{ids}, asked maxStopIDs at a time: its name, its
-// letter, the way it's towards (its Towards property) and its routes.
+// letter, the way it's towards (its Towards property) and its routes; and,
+// for a stop pair or cluster, its stops (groupStops), from the same answer.
 func (s *settings) stopDetailsTool(ctx context.Context, in json.RawMessage) (json.RawMessage, error) {
 	var x struct {
 		IDs []string `json:"ids"`
@@ -295,14 +331,8 @@ func (s *settings) stopDetailsTool(ctx context.Context, in json.RawMessage) (jso
 		if i < 0 {
 			continue
 		}
-		st := stops[i]
-		o := stopOut{ID: st.NaptanID, Name: st.CommonName, Letter: st.StopLetter, Routes: routes(st.Lines)}
-		for _, p := range st.Props {
-			if p.Key == "Towards" {
-				o.Towards = p.Value
-				break
-			}
-		}
+		o := stops[i].asOut(stops[i].StopLetter)
+		o.Stops = stops[i].groupStops()
 		out = append(out, o)
 	}
 	return json.Marshal(out)

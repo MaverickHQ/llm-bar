@@ -299,6 +299,7 @@ var phase3Routes = []route{
 	{http.MethodGet, "/api/login", ""},
 	{http.MethodPost, "/api/login", `{}`},
 	{http.MethodGet, "/api/streams", ""},
+	{http.MethodPost, "/api/login/brew", `{}`}, // phase 6's D78
 }
 
 // TestSetupRoutesAreGuarded checks phase 3's routes (S2-2; phase 3's 1.3,

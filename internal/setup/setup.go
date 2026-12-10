@@ -181,6 +181,7 @@ func Listen(cfg Config) (*Server, error) {
 	s.mux.HandleFunc("GET /firmware/{file...}", s.firmwareFile)  // firmware.go: lane flash
 	s.mux.HandleFunc("GET /api/login", s.login)                  // login.go: lane mac
 	s.mux.HandleFunc("POST /api/login", s.loginSet)              // login.go: lane mac
+	s.mux.HandleFunc("POST /api/login/brew", s.loginBrew)        // login_brew.go: lane page (phase 6)
 	s.mux.HandleFunc("GET /api/streams", s.liveOutput)           // streams.go: lane page
 	giveTools(cfg)
 	return s, nil

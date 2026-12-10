@@ -134,6 +134,10 @@ _Avoid_: location, station
 TfL's two stops on either side of a road, under an id of their own, of the type `NaptanOnstreetBusCoachStopPair`. TfL answers a single stop's id with its pair. A pair has no arrivals, so a place's stop must be one of its two stops: `check --live` and the setup page refuse a pair, naming both.
 _Avoid_: stop, for the pair; cluster, which is TfL's word for something else
 
+**stop cluster**:
+TfL's group of stops around a junction, under an id of its own, of the type `NaptanOnstreetBusCoachStopCluster`. Like a stop pair it has no arrivals of its own; its children are its stops, and a search by name offers them.
+_Avoid_: stop area, for either
+
 ## On the pager
 
 **card**:

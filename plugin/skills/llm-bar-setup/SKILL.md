@@ -58,14 +58,14 @@ The stations, in order:
 - **1. This Mac:** `doctor`'s checks. It makes llm-bar's folder and the Mac's key for the bar's link if they're missing.
 - **2. TfL key:** the write-only field, with Save and test.
 - **3. AI:** a provider with a tested model, its terms accepted and its key; or No AI, the default.
-- **4. Stops:** up to three. Search by name, by the 5-digit code printed on the stop's sign under its name, or by a route such as `453` once there's a home stop (that route's stops within 1 km of home). The page refuses a stop pair (§5).
+- **4. Stops:** up to three. Search by name, by the 5-digit code printed on the stop's sign under its name, or by a route such as `453` once there's a home stop (that route's stops within 1 km of home). A name search offers the single stops in the stop pairs and clusters TfL matches, each with its letter and which way it goes: the person picks the one on their side. The page refuses a stop pair (§5).
 - **5. Tube lines** and **6. Sessions and look:** "None, thanks" and "Keep the defaults" are choices too.
 - **7. Flash,** in Chrome or Edge, with the bar on USB. A first install erases the bar; an update keeps its pairing.
 - **8. Wi-Fi:** up to four networks, 2.4 GHz only. For an iPhone's hotspot, turn on Maximize Compatibility.
-- **9. Pair:** the bar and the page each show both fingerprints. The person checks they match, holds BOOT on the bar for 1 s, then sends the Wi-Fi networks. The page then says whether the bar joined.
+- **9. Pair:** the bar and the page each show both fingerprints. The person checks they match, holds BOOT on the bar for 1 s, then sends the Wi-Fi networks. The page then says whether the bar joined. The bar dials the Mac by its local hostname, which can be at most 58 bytes, of letters, digits and hyphens: for a longer name, or one in another form, the page says so before pairing and offers two ways on. Either the person sets a shorter name in System Settings → General → Sharing → Local hostname, or gives a host the bar can reach the Mac by, such as the Mac's IP address, in the field Pair shows. With an IP address, the bar loses the Mac if the address changes.
 - **Firewall:** shown only while macOS's firewall blocks `llm-bar` (§4).
-- **10. Run at login:** for a Homebrew install, the page shows `brew services start llm-bar`, done in §1, and writes no launch agent of its own.
-- **11. First board:** it waits for the bar to link and get its board, then says travel-bar is live. If nothing links within a minute, it names the likeliest cause.
+- **10. Run at login:** for a Homebrew install, the page shows `brew services start llm-bar` with Copy, and a **Start serve now** button that runs it; done in §1 already if the person ran it then. The station says whether `serve` is running, and turns done within 5 s of it answering. If the button fails, the page shows `brew`'s last line: the person can run the command in their Terminal to see the rest. The page writes no launch agent of its own on a Homebrew install.
+- **11. First board:** it waits for the bar to link and get its board. `serve` sends a board only in a session, so once the bar links, the page says to tap the bar's screen to start one: a tap on a session length on the bar, or `llm-bar on`. Then it says travel-bar is live. If nothing links within a minute, it names the likeliest cause; with `serve` not answering on a Homebrew install, that's Run at login, with `brew services start llm-bar`.
 
 ## 3. Check with `doctor`
 
@@ -74,11 +74,13 @@ llm-bar doctor           # each check, ok or FAIL, with its fix; exit 1 if any f
 llm-bar doctor --json    # {"ok": bool, "checks": [{"id", "name", "ok", "detail", "fix"}]}
 ```
 
-Read the JSON, not the text. Every failing check has a `fix`, in words the person can follow: pass it on as it is. Make no check of your own beside it, and don't guess at one it doesn't make. The ids, in order: `folder`, `host_key`, `app`, `firmware`, `profile`, `secrets_mode`, `key:<name>` (`key:tfl`, `key:claude`, …), `port`, `firewall`, `login`, `serve`, `bar:<name>`, `firmware:<name>`.
+Read the JSON, not the text. Every failing check has a `fix`, in words the person can follow: pass it on as it is. Make no check of your own beside it, and don't guess at one it doesn't make. The ids, in order: `folder`, `host_key`, `app`, `firmware`, `profile`, `secrets_mode`, `key:<name>` (`key:tfl`, `key:claude`, …), `port`, `firewall`, `login`, `starters` (only when two things start `serve`, below), `serve`, `bar:<name>`, `firmware:<name>`.
 
 Without `--live`, `doctor` makes no network call. `llm-bar doctor --live` also calls each key's service once, so run it only with the person's say-so: it uses their keys.
 
-**Two things starting `serve`.** If both Homebrew's service (`~/Library/LaunchAgents/homebrew.mxcl.llm-bar.plist`) and the page's own run at login (`~/Library/LaunchAgents/dev.llm-bar.serve.plist`, from an archive install) are set, `doctor` warns, naming both. Only one `serve` can hold port 2278. For a Homebrew install, keep Homebrew's: turn off the page's on Manage → This Mac → Run at login, then stop it now with `launchctl bootout gui/$(id -u)/dev.llm-bar.serve`.
+**Homebrew's service file** is `~/Library/LaunchAgents/sh.brew.llm-bar.plist` from today's Homebrew, or `~/Library/LaunchAgents/homebrew.mxcl.llm-bar.plist` from an older one; `doctor`'s `login` check takes either. On a Homebrew install with neither, `login` fails, and its fix is `brew services start llm-bar`.
+
+**Two things starting `serve`.** If both Homebrew's service (either name) and the page's own run at login (`~/Library/LaunchAgents/dev.llm-bar.serve.plist`, from an archive install) are set, `doctor` warns, under `starters`, naming both. The page's Start serve now refuses then too. Only one `serve` can hold port 2278. For a Homebrew install, keep Homebrew's: turn off the page's on Manage → This Mac → Run at login, then stop it now with `launchctl bootout gui/$(id -u)/dev.llm-bar.serve`.
 
 ## 4. The firewall
 

@@ -4,8 +4,8 @@ The recorded responses and hand-written examples that llm-bar's tests run agains
 
 | Path | What | Made by |
 |---|---|---|
-| `capture.toml` | The fixed list of URLs that `tools/capture` fetches, in five sets: `fixtures` (this directory), `tube` (this directory, phase 4's task 12.1a), `phase2` (this directory, phase 2's task 1.3), `phase4` (this directory, phase 4's task 1.6) and `eval` (`eval/sets/tfl/raw/`, task 10.1) | Hand |
-| `tfl/`, `openmeteo/` | Recorded TfL and Open-Meteo responses, below | `go run ./tools/capture -set fixtures`, `-set tube`, `-set phase2` and `-set phase4`, except the files marked hand-made |
+| `capture.toml` | The fixed list of URLs that `tools/capture` fetches, in six sets: `fixtures` (this directory), `tube` (this directory, phase 4's task 12.1a), `phase2` (this directory, phase 2's task 1.3), `phase4` (this directory, phase 4's task 1.6), `phase6` (this directory, phase 6's task 0.2) and `eval` (`eval/sets/tfl/raw/`, task 10.1) | Hand |
+| `tfl/`, `openmeteo/` | Recorded TfL and Open-Meteo responses, below | `go run ./tools/capture -set fixtures`, `-set tube`, `-set phase2`, `-set phase4` and `-set phase6`, except the files marked hand-made |
 | `line-colours.tsv` | Phase 2's design §Line colours, copied: a header, then TfL's 13 line ids and buses, each with its name and colour. `packs/tfl`'s own table is checked against it (phase 2's `TestLineColoursTable`) | Hand, from the design |
 | `*/captured.toml` | When `tools/capture` fetched each file in its directory, with its HTTP status, size and sha256 | `tools/capture` |
 | `protocol/` | The device protocol's examples (task 1.4) | Hand |
@@ -88,6 +88,32 @@ Phase 4's task 1.6 (design D65, D66), `go run ./tools/capture -set phase4`, with
 ### Hand-made
 
 - **`tfl/arrivals_nothing_due.json`, hand-made, cut from a recording** (design D66, for nothing-due rows): `arrivals_1.json` with **route 88's three predictions left out**, so that of the example place's two routes, 453 and 88, only 453 has anything due. The other 13 predictions (routes 12, 22, 139 and 453) are the recording's, byte for byte, in its order, joined as TfL joined them. It was cut because no live answer lacked a route: at 09:10 UTC on 2026-11-30, the live answer at the example stop had both 453 (3) and 88 (4). Its stamp in `tfl/captured.toml` is `arrivals_1.json`'s capture time and status, with its own size and sha256.
+
+## Phase 6's `tfl/` fixtures, recorded 2026-12-08 at 22:01 UTC
+
+Phase 6's task 0.2 (design D77), `go run ./tools/capture -set phase6`, without a TfL key: a search by the example stop's name, and the details of its matches in one batch, for the stop search that offers a pair's stops. 2026-10-31's `stop_search.json` and 2026-11-01's `stop_details.json` stay as they are. TfL's answer to the same search has changed since: its matches are now stop areas only.
+
+| File | Request | Notes |
+|---|---|---|
+| `tfl/stop_search_pairs.json` | `/StopPoint/Search/Oxford%20Circus?modes=bus` | `total` 5. **Every match is a stop area (`490G…`), none a stop,** and none has `towards` or `lines`. In order: `490G00001034` (Oxford Circus / Cavendish Place), `490G00019456` (Oxford Circus / Henrietta Place), `490G000691` (Oxford Circus Station / Great Titchfiel, as TfL cuts it), `490G000693` (Oxford Circus Station / Margaret Street) and `490G002520` (Oxford Circus Station / Regent Street). It was captured twice, first to read the ids and then with the details: the same bytes both times |
+| `tfl/stop_details_pairs.json` | `/StopPoint/490G00001034,490G00019456,490G000691,490G000693,490G002520`, the search's matches in its order | An array of the five, in the order asked. Four are pairs (`NaptanOnstreetBusCoachStopPair`), and **`490G000691` is a cluster** (`NaptanOnstreetBusCoachStopCluster`). Their `children` are 10 stops, all `NaptanPublicBusCoachTram`, none with children of its own: Cavendish Place's CA; Henrietta Place's HB and OT; Great Titchfield's OP and OJ; Margaret Street's RE (`490000173N`), RD and RF; and Regent Street's RC and RG. **Nine are stops the page can offer:** each has a `stopLetter` and `indicator`, a `Towards` and at least one line. Henrietta Place's OT (`490019456S`) has a letter, but no `Towards` and no lines. RC's `Towards` is "Baker Street Or Great Portand Street", as TfL spells it. Lines' `name`s are upper case (`N207`) and their `id`s lower (`n207`) |
+
+The recording holds a cluster, so none is hand-made.
+
+### Hand-made
+
+- **`tfl/stop_search_made_dup.json` and `tfl/stop_details_made_dup.json`, hand-made** (`TestStopsOfferEachOnce`): a stop that is a match and also a child of a matched pair.
+  - The search, query `Oxford Circus`, has three matches, in this order: the pair `490G002520` (the recording's match, byte for byte), then two stops, `490000173RD` and `490000173RC`. Each stop's match is in the shape 2026-10-31's `stop_search.json` gives a stop (its own id as `topMostParentId`, a `towards`, `zone` 1), with its name, towards, `icsCode`, `lat` and `lon` from the recording's child.
+  - The details are the recording's own three objects, byte for byte, in the search's order: the pair (its children RC, then RG), RD and RC.
+  - So RC is the third match and the pair's first child. The pair comes first, with RD between, so the order shows whether RC is offered in the match's place or the child's.
+- **`tfl/stop_search_made_many.json` and `tfl/stop_details_made_many.json`, hand-made** (`TestStopsCapAt30`): 12 made-up pairs of 3 stops each, 36 stops, more than the 30 the search offers.
+  - The search, query `Sample Road`, has 12 matches: the pairs `490G00099101` to `490G00099112`, named Sample Road 1 to 12, with no `towards` or `lines`.
+  - The details hold the 12 in that order. Each is a `NaptanOnstreetBusCoachStopPair` whose `children` are three `NaptanPublicBusCoachTram` stops, `490099101A`, `B` and `C` for the first pair, up to `490099112A`, `B` and `C` for the twelfth. Each stop has `stopLetter` A, B or C (`indicator` "Stop A" and so on), its pair's name, a `Towards` of Sample Park, Sample Cross and Sample Green in turn, and one line: route 101 for the first pair's three, up to 112 for the twelfth's.
+  - Nothing in either is TfL's.
+- **`tfl/stop_search_made_bad.json` and `tfl/stop_details_made_bad.json`, hand-made** (`TestStopsChildrenCleaned`): one made-up pair whose children hold what the page's search refuses or cleans.
+  - The search, query `Sample Lane`, has one match, the pair `490G00099201`.
+  - Its details hold three children, each with a letter, a `Towards` and route 201: A, whose `naptanId` and `id` are `bad id!`; B (`490099201B`), whose lines are 201 and `N 201`, a route with a space; and C (`490099201C`), whose `Towards` is "Sample Green\nOr Sample Park", with a line break.
+  - Nothing in either is TfL's.
 
 ## `mac/`: this Mac's probes, for `llm-bar doctor` (phase 3's 1.4, 2026-11-24)
 

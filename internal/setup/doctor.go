@@ -36,7 +36,9 @@ var (
 )
 
 // doctorReport runs doctor's checks, with --live's calls if live, for the
-// page's own app, profile, secrets and control socket, on this HOME.
+// page's own app, profile, secrets and control socket, on this HOME, and
+// for the llm-bar the page takes as its own (executable), so the page and
+// doctor judge the same one (phase 6's D78).
 func (s *Server) doctorReport(live bool) (doctor.Report, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -45,6 +47,7 @@ func (s *Server) doctorReport(live bool) (doctor.Report, error) {
 	env := doctor.Env{
 		Home: home, App: s.cfg.App, Share: share.Dir(), Profile: s.cfg.Profile, Secrets: s.cfg.Secrets,
 		Registry: s.cfg.Registry, Getenv: os.Getenv, Ctl: s.cfg.Ctl, Dial: doctorDial, Live: live,
+		Executable: executable(),
 	}
 	if doctorProbe != nil {
 		return doctor.RunWith(env, doctorProbe), nil

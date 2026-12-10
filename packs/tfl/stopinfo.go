@@ -25,6 +25,10 @@ const StopPair = "NaptanOnstreetBusCoachStopPair"
 // groups them.
 const stopCluster = "NaptanOnstreetBusCoachStopCluster"
 
+// busStop is TfL's type of a bus stop, as a pair's or a cluster's children
+// are, among others' (phase 6's D77).
+const busStop = "NaptanPublicBusCoachTram"
+
 // A Stop is a stop, or a stop pair, as stop_info and line_stops give it
 // (D65): its NaPTAN id, TfL's type, its name, its letter, the way it's
 // towards and its compass point (TfL's Towards and CompassPoint), the

@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -292,7 +294,7 @@ func (s *Server) ports(w http.ResponseWriter, r *http.Request) {
 // PairAnswer. The pairing stays open for the confirm.
 func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	var req PairRequest
-	if err := readPairBody(w, r, &req, `{"port", "name", "again"}`); err != nil {
+	if err := readPairBody(w, r, &req, `{"port", "name", "again", "host"}`); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
@@ -300,13 +302,28 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	if err := pairHost(req.Host); err != nil { // a given host the bar can't use: nothing goes to it (R4.5)
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	macName, refused := s.hostRefused()
+	if refused != nil {
+		if req.Host == "" { // the bar would refuse <name>.local: say why, and send it nothing (R4.1, R4.2)
+			writeError(w, http.StatusConflict, errors.New(refused.words()+" Nothing was sent to the bar."))
+			return
+		}
+		// the bar calls the given host, for this pairing only (R4.6), and the
+		// offer names this Mac by it too: a name that can't fail, in the form
+		// and length the bar takes, where the Mac's own isn't (D81)
+		macName = req.Host
+	}
 	slot := s.pairSlot()
 	run, ctx, err := slot.begin(r.Context(), req.Port, false)
 	if err != nil {
 		writeError(w, http.StatusConflict, err)
 		return
 	}
-	o, err := s.pairOptions(req)
+	o, err := s.pairOptions(req, macName)
 	if err != nil {
 		slot.finish(run)
 		writeError(w, http.StatusInternalServerError, err)
@@ -339,9 +356,11 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 
 // pairOptions are provision's options for req, as `llm-bar provision` gives
 // them: llm-bar's host key, made on first use, devices.toml, serve's port,
-// the app's server.listen (C14), and the Mac's name (Config.LocalHostName,
-// or the Mac's own). The page has no progress to print: it answers.
-func (s *Server) pairOptions(req PairRequest) (provision.Options, error) {
+// the app's server.listen (C14), and the Mac's name, macName, as
+// hostRefused read and checked it, so the offer names the Mac it checked;
+// and req's host, if given, which pairHost checked, in place of
+// <macName>.local. The page has no progress to print: it answers.
+func (s *Server) pairOptions(req PairRequest, macName string) (provision.Options, error) {
 	dir, err := pairConfigDir()
 	if err != nil {
 		return provision.Options{}, err
@@ -355,19 +374,149 @@ func (s *Server) pairOptions(req PairRequest) (provision.Options, error) {
 	if err != nil {
 		return provision.Options{}, err
 	}
-	localHostName := s.cfg.LocalHostName
-	if localHostName == nil {
-		localHostName = provision.LocalHostName
-	}
 	return provision.Options{
 		Port:          req.Port,
 		Name:          req.Name,
 		PairAgain:     req.Again,
+		Host:          req.Host, // "" for <macName>.local
 		BridgePort:    port,
 		HostKey:       hostKey.PublicKey(),
 		Devices:       filepath.Join(dir, devices.File),
-		LocalHostName: localHostName,
+		LocalHostName: func() (string, error) { return macName, nil },
 	}, nil
+}
+
+// maxMacName is the longest Mac's name the bar takes: its host,
+// <name>.local, is at most provision.MaxHost bytes, 64, so the name is at
+// most 58 (phase 6's R4.1).
+const maxMacName = provision.MaxHost - len(".local")
+
+// macNameForm is a Mac's name whose <name>.local the bar takes, short enough:
+// letters, digits and hyphens (provision.HostAllowed's form, less the dots and
+// colons a local hostname can't hold).
+var macNameForm = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
+
+// hostRefused reads the Mac's name, as an offer names it
+// (Config.LocalHostName, or the Mac's own), at each call, so a Mac renamed
+// while the page runs counts at once (R4.3); and says why the bar would
+// refuse its host, <name>.local, or nil if it takes it (R4.1, D81). A name
+// with a character outside the form, or none, is the form case, whatever its
+// length: setting a name in the form is the fix, and the form's words give
+// the limit too.
+func (s *Server) hostRefused() (string, *HostRefused) {
+	localHostName := s.cfg.LocalHostName
+	if localHostName == nil {
+		localHostName = provision.LocalHostName
+	}
+	name, err := localHostName()
+	switch {
+	case err != nil || !macNameForm.MatchString(name):
+		return "", &HostRefused{Case: "form"}
+	case len(name) > maxMacName:
+		return "", &HostRefused{Case: "length", Bytes: len(name)}
+	}
+	return name, nil
+}
+
+// words are what the page says of a refused Mac's name, as steps.mjs's
+// pairHostText: the limit or the form, and where to change it.
+func (h HostRefused) words() string {
+	if h.Case == "length" {
+		return fmt.Sprintf("This Mac's local hostname is %d bytes, and the bar takes at most %d: with .local, the host it calls is at most %d. Set a shorter one in System Settings › General › Sharing › Local hostname, then pair.", h.Bytes, maxMacName, provision.MaxHost)
+	}
+	return fmt.Sprintf("This Mac has no local hostname the bar takes: one of letters, digits and hyphens, at most %d bytes. Set one in System Settings › General › Sharing › Local hostname, then pair.", maxMacName)
+}
+
+// pairHost checks a host given for the bar to call this Mac at (phase 6's
+// R4.5, D81): "" for none; else one in the form the bar takes
+// (provision.HostAllowed), and not this Mac's loopback, which on the bar is
+// the bar itself: localhost, a name under .localhost, 127.0.0.0/8 or ::1.
+// An IPv4 address is read as the bar reads it (atonIPv4, D89), so 127.1 and
+// 2130706433 are 127.0.0.1. Its error says why, and never quotes a host not
+// in the form.
+func pairHost(host string) error {
+	if host == "" {
+		return nil
+	}
+	if !provision.HostAllowed(host) {
+		return fmt.Errorf("host: give the name or address the bar can reach this Mac by, in letters, digits, dots, colons and hyphens, 1 to %d characters, such as mac-mini.local or 192.168.1.20. Nothing was sent to the bar", provision.MaxHost)
+	}
+	name := strings.ToLower(strings.TrimSuffix(host, "."))
+	ip := net.ParseIP(host)
+	v4, numeric := atonIPv4(host)
+	if name == "localhost" || strings.HasSuffix(name, ".localhost") || (ip != nil && ip.IsLoopback()) || (numeric && v4>>24 == 127) {
+		return fmt.Errorf("host: %s is this Mac's loopback, which on the bar is the bar itself: give this Mac's name on your network, such as mac-mini.local, or its address, such as 192.168.1.20. Nothing was sent to the bar", host)
+	}
+	return nil
+}
+
+// atonIPv4 reads host as the bar does (phase 6's D89): lwIP's ipaddr_aton
+// tries it as an address before any DNS, in inet_aton's numeric forms. It's
+// one to four parts split by dots, each decimal, octal after a leading 0, or
+// hex after 0x; the last part fills the bits the others leave (a.b.c.d,
+// a.b.c with c 16 bits, a.b with b 24 bits, or a alone, 32 bits). Its parts
+// add up in 32 bits, overflowing as lwIP's do. It gives the address, and
+// whether host is one; a name, or a number lwIP refuses, isn't.
+func atonIPv4(host string) (uint32, bool) {
+	parts := strings.Split(host, ".")
+	if len(parts) > 4 {
+		return 0, false
+	}
+	vals := make([]uint32, len(parts))
+	for i, p := range parts {
+		v, ok := atonPart(p)
+		if !ok {
+			return 0, false
+		}
+		vals[i] = v
+	}
+	last := vals[len(vals)-1]
+	if bits := 32 - 8*(len(vals)-1); bits < 32 && last >= 1<<bits {
+		return 0, false
+	}
+	addr := last
+	for i, v := range vals[:len(vals)-1] {
+		if v > 0xff {
+			return 0, false
+		}
+		addr |= v << (24 - 8*i)
+	}
+	return addr, true
+}
+
+// atonPart reads one part of an inet_aton address as lwIP does: digits,
+// first; after a leading 0x, hex digits (none is 0); after a leading 0,
+// octal; else decimal.
+func atonPart(p string) (uint32, bool) {
+	if p == "" || p[0] < '0' || p[0] > '9' {
+		return 0, false
+	}
+	base, digits := uint32(10), p
+	switch {
+	case len(p) > 1 && p[0] == '0' && (p[1] == 'x' || p[1] == 'X'):
+		base, digits = 16, p[2:]
+	case p[0] == '0':
+		base, digits = 8, p[1:]
+	}
+	var v uint32
+	for _, c := range digits {
+		var d uint32
+		switch {
+		case c >= '0' && c <= '9':
+			d = uint32(c - '0')
+		case base == 16 && c >= 'a' && c <= 'f':
+			d = uint32(c-'a') + 10
+		case base == 16 && c >= 'A' && c <= 'F':
+			d = uint32(c-'A') + 10
+		default:
+			return 0, false
+		}
+		if d >= base {
+			return 0, false
+		}
+		v = v*base + d
+	}
+	return v, true
 }
 
 // pairConfigDir is llm-bar's config folder, ~/.config/llm-bar, where the

@@ -23,11 +23,13 @@ import (
 // binary's serve at login, ~/Library/LaunchAgents/dev.llm-bar.serve.plist,
 // from contrib/launchd's template, and answers the one command that loads
 // it now. Off removes it, and answers the command that stops it. The page
-// shows each command to copy into Terminal, and runs none (R8.2, decision 8):
-// this file starts no process. Which binary an agent runs is doctor's
-// reading of it (doctor.LaunchdProgram), so the page and doctor agree. An
-// llm-bar Homebrew installed gets no agent: the page gives brew services'
-// commands instead (phase 4's R8.6, D74).
+// shows each command to copy into Terminal, and runs none of them (R8.2,
+// decision 8): this file starts no process. Which binary an agent runs is
+// doctor's reading of it (doctor.LaunchdProgram), so the page and doctor
+// agree. An llm-bar Homebrew installed gets no agent: the page gives brew
+// services' commands instead (phase 4's R8.6, D74), and its Start serve now
+// runs brew services start llm-bar, the page's one launch, in
+// login_brew.go (phase 6's D78, ADR 0026).
 
 // maxLoginBody bounds POST /api/login's body: two booleans.
 const maxLoginBody = 1 << 10
@@ -45,10 +47,9 @@ const (
 )
 
 // homebrewed is whether exe, an llm-bar's resolved path, is one Homebrew
-// installed: in llm-bar's versioned folder in Homebrew's Cellar, which brew
-// upgrade removes, so no agent may name it (D74; brew --prefix isn't run).
+// installed, as doctor judges it (doctor.Homebrewed; phase 6's D79).
 func homebrewed(exe string) bool {
-	return strings.Contains(exe, "/Cellar/llm-bar/")
+	return doctor.Homebrewed(exe)
 }
 
 // A loginAnswer is /api/login's answer: the LoginAnswer, and whether
@@ -118,10 +119,11 @@ func (s *Server) loginSet(w http.ResponseWriter, r *http.Request) {
 	if brew {
 		// Homebrew installed this llm-bar: an agent would name its versioned
 		// folder, which brew upgrade removes, so the page writes none, with
-		// consent or without, and gives Homebrew's command (D74).
+		// consent or without, and gives Homebrew's command (D74), which Start
+		// serve now runs (phase 6's D78).
 		ans.Plist, ans.Written, ans.Commands = "", false, []string{brewStart}
 		s.say(chanSteps, "Homebrew installed this llm-bar, so Homebrew's service runs it at login, from a path brew upgrade keeps. "+
-			"This page writes no file and runs no command: run in Terminal: "+brewStart)
+			"This page writes no file. Start serve now runs it for you, or run in Terminal: "+brewStart)
 		writeJSON(w, http.StatusOK, loginAnswer{ans, true})
 		return
 	}
@@ -149,7 +151,7 @@ func (s *Server) loginSet(w http.ResponseWriter, r *http.Request) {
 		ans.Commands = []string{bootout, bootstrap}
 	}
 	ans.On, ans.Binary, ans.Other, ans.Written = true, exe, false, true
-	s.say(chanSteps, "Wrote "+tilde(ans.Agent)+": it runs "+exe+" serve at login. This page runs no command: to start it now, run in Terminal: "+strings.Join(ans.Commands, " && "))
+	s.say(chanSteps, "Wrote "+tilde(ans.Agent)+": it runs "+exe+" serve at login. This page doesn't run launchctl: to start it now, run in Terminal: "+strings.Join(ans.Commands, " && "))
 	writeJSON(w, http.StatusOK, ans)
 }
 

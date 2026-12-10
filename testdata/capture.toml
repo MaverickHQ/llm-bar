@@ -109,6 +109,21 @@ out = "testdata/tfl/stoppoint_pair.json"
 url = "https://api.tfl.gov.uk/Line/453/StopPoints"
 out = "testdata/tfl/line_stoppoints.json"
 
+# Set phase6: phase 6's fixtures (its task 0.2, design D77), `go run
+# ./tools/capture -set phase6`: a search by the example stop's name, and the
+# details of its matches in one batch, for the stop search that offers a
+# pair's stops. Today's search, not 2026-10-31's stop_search.json, which stays
+# as it is.
+[[phase6]]
+url = "https://api.tfl.gov.uk/StopPoint/Search/Oxford%20Circus?modes=bus"
+out = "testdata/tfl/stop_search_pairs.json"
+
+# The search's five matches, in its order, as its first capture gave them
+# (2026-12-08): every one a stop area (490G…), none a stop.
+[[phase6]]
+url = "https://api.tfl.gov.uk/StopPoint/490G00001034,490G00019456,490G000691,490G000693,490G002520"
+out = "testdata/tfl/stop_details_pairs.json"
+
 # Set eval: the bus disruption texts for triage's eval set (task 10.1,
 # design §Eval set).
 [[eval]]

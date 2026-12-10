@@ -9,6 +9,7 @@
 //	go run ./tools/capture -set tube
 //	go run ./tools/capture -set phase2
 //	go run ./tools/capture -set phase4
+//	go run ./tools/capture -set phase6
 //	go run ./tools/capture -set eval
 package main
 
@@ -53,9 +54,9 @@ type stamp struct {
 }
 
 func main() {
-	set := flag.String("set", "fixtures", "the set of URLs in "+listFile+" to capture: fixtures, tube, phase2, phase4 or eval")
+	set := flag.String("set", "fixtures", "the set of URLs in "+listFile+" to capture: fixtures, tube, phase2, phase4, phase6 or eval")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: go run ./tools/capture [-set fixtures|tube|phase2|phase4|eval]\n\nIt fetches the URLs of one set in %s; no URL comes from the command line.\n", listFile)
+		fmt.Fprintf(os.Stderr, "usage: go run ./tools/capture [-set fixtures|tube|phase2|phase4|phase6|eval]\n\nIt fetches the URLs of one set in %s; no URL comes from the command line.\n", listFile)
 	}
 	flag.Parse()
 	if flag.NArg() > 0 {

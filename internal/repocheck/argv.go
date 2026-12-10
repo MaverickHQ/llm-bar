@@ -40,11 +40,14 @@ type goFile struct {
 //     calling it, imports os/exec with a dot, or starts a process with
 //     os.StartProcess or syscall's Exec, ForkExec or StartProcess.
 //
-// It has two exceptions. Doctor's question to the firewall about this binary
-// (asksAboutItself): where the rule wants constants, internal/doctor may
-// pass socketfilterfw --getappblocked and its own ownPath's result. And make
+// It has three exceptions. Doctor's question to the firewall about this
+// binary (asksAboutItself): where the rule wants constants, internal/doctor
+// may pass socketfilterfw --getappblocked and its own ownPath's result. Make
 // dist's builder (distLaunch): tools/dist's three named launches of the
-// build's tools may pass paths.
+// build's tools may pass paths. And the setup page's Start serve now
+// (brewLaunch, phase 6's D78): internal/setup's startBrew may launch its
+// brew parameter with services start llm-bar, when every caller passes
+// brewFor(executable()).
 func TextInArgv(root string) ([]Violation, error) {
 	fset := token.NewFileSet()
 	pkgs := map[string]*goPkg{}
@@ -149,6 +152,10 @@ func (p *goPkg) launches(fset *token.FileSet) []Violation {
 					why = p.argvWhy(n, args)
 					if why != "" && p.distLaunch(n) {
 						why = ""
+					}
+					if why != "" && p.brewLaunch(n, args) {
+						why = ""
+						vs = append(vs, p.brewCallers(fset)...)
 					}
 				case is("os", x) && fn == "StartProcess", is("syscall", x) && (fn == "Exec" || fn == "ForkExec" || fn == "StartProcess"):
 					why = "starts a process with " + x + "." + fn + "; use exec.Command with constants"
@@ -302,6 +309,134 @@ func (p *goPkg) distLaunch(call *ast.CallExpr) bool {
 		}
 	}
 	return false
+}
+
+// The rule's third exception (the owner's decision of 2026-12-08, phase 6's
+// D78, ADR 0026): the setup page's Start serve now runs Homebrew's brew
+// services start llm-bar, the brew being the one in the prefix this llm-bar
+// was installed in. Only in brewPackage, only in brewFunc, whose brewParam
+// is the program and brewArgs the arguments; and that parameter is followed
+// one level, to brewFunc's callers: brewRunner's default, and calls of
+// either that pass brewForFunc(brewExe()), this llm-bar's own path.
+const (
+	brewPackage = "internal/setup"
+	brewFunc    = "startBrew"  // startBrew(ctx, brew string, env []string)
+	brewParam   = "brew"       // its program
+	brewRunner  = "runBrew"    // the seam, var runBrew = startBrew
+	brewForFunc = "brewFor"    // <prefix>/bin/brew, from an llm-bar's path
+	brewExe     = "executable" // this llm-bar's resolved path
+)
+
+// brewArgs are the launch's arguments, after its program.
+var brewArgs = []string{"services", "start", "llm-bar"}
+
+// brewLaunch is whether call, with its argv args, is the launch brewFunc
+// may make: in brewPackage, directly in the body of the package's function
+// brewFunc, its program the parameter brewParam, used nowhere else there,
+// then exactly brewArgs, each a string literal or a constant.
+func (p *goPkg) brewLaunch(call *ast.CallExpr, args []ast.Expr) bool {
+	if p.dir != brewPackage || call.Ellipsis.IsValid() || len(args) != 1+len(brewArgs) {
+		return false
+	}
+	var fd *ast.FuncDecl
+	for n := p.parents[call]; n != nil && fd == nil; n = p.parents[n] {
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.FuncDecl:
+			fd = n
+		}
+	}
+	if fd == nil || fd.Recv != nil || fd.Name.Name != brewFunc || p.funcs[brewFunc] != fd || !slices.Contains(paramNames(fd.Type), brewParam) {
+		return false
+	}
+	if id, ok := args[0].(*ast.Ident); !ok || id.Name != brewParam || uses(fd.Body, brewParam) != 1 {
+		return false
+	}
+	for i, want := range brewArgs {
+		if p.str(args[1+i]) != want {
+			return false
+		}
+	}
+	return true
+}
+
+// brewCallers are the violations among brewFunc's callers, once brewLaunch
+// has allowed its launch: every use of brewFunc or brewRunner, in the
+// package's non-test files, is a call whose second argument is
+// brewForFunc(brewExe()), or brewRunner's package-level declaration with
+// brewFunc as its value; and nothing assigns brewExe.
+func (p *goPkg) brewCallers(fset *token.FileSet) []Violation {
+	var vs []Violation
+	for _, gf := range p.files {
+		ast.Inspect(gf.f, func(n ast.Node) bool {
+			id, ok := n.(*ast.Ident)
+			if !ok {
+				return true
+			}
+			why := ""
+			parent := p.parents[id]
+			switch id.Name {
+			case brewFunc, brewRunner:
+				if fd, ok := parent.(*ast.FuncDecl); ok && fd.Name == id && id.Name == brewFunc {
+					return true // its declaration
+				}
+				if spec, ok := parent.(*ast.ValueSpec); ok && p.runnerSpec(spec) {
+					return true // var runBrew = startBrew
+				}
+				call, ok := parent.(*ast.CallExpr)
+				switch {
+				case !ok || call.Fun != ast.Expr(id):
+					why = "uses " + id.Name + " other than by calling it, so the brew it runs can't be checked"
+				case call.Ellipsis.IsValid() || len(call.Args) != 3 || !p.ownBrew(call.Args[1]):
+					why = "calls " + id.Name + " with a brew other than " + brewForFunc + "(" + brewExe + "())"
+				}
+			case brewExe:
+				if a, ok := parent.(*ast.AssignStmt); ok && slices.Contains(a.Lhs, ast.Expr(id)) {
+					why = "assigns " + brewExe + ", whose result names the brew " + brewFunc + " runs"
+				}
+			}
+			if why != "" {
+				vs = append(vs, Violation{gf.rel, fset.Position(id.Pos()).Line, why})
+			}
+			return true
+		})
+	}
+	return vs
+}
+
+// runnerSpec is whether vs is brewRunner's package-level declaration, with
+// brewFunc, as itself, its one value.
+func (p *goPkg) runnerSpec(vs *ast.ValueSpec) bool {
+	gd, ok := p.parents[vs].(*ast.GenDecl)
+	if !ok || gd.Tok != token.VAR || len(vs.Names) != 1 || vs.Names[0].Name != brewRunner || len(vs.Values) != 1 {
+		return false
+	}
+	if _, ok := p.parents[gd].(*ast.File); !ok {
+		return false
+	}
+	v, ok := vs.Values[0].(*ast.Ident)
+	return ok && v.Name == brewFunc
+}
+
+// ownBrew is whether e is exactly brewForFunc(brewExe()): a call of the
+// package's function brewForFunc on a call of brewExe with no arguments,
+// neither name declared again around it.
+func (p *goPkg) ownBrew(e ast.Expr) bool {
+	outer, ok := e.(*ast.CallExpr)
+	if !ok || outer.Ellipsis.IsValid() || len(outer.Args) != 1 {
+		return false
+	}
+	f, ok := outer.Fun.(*ast.Ident)
+	if !ok || f.Name != brewForFunc || p.funcs[brewForFunc] == nil || p.shadowed(f) {
+		return false
+	}
+	inner, ok := outer.Args[0].(*ast.CallExpr)
+	if !ok || len(inner.Args) != 0 {
+		return false
+	}
+	x, ok := inner.Fun.(*ast.Ident)
+	return ok && x.Name == brewExe && !p.shadowed(x)
 }
 
 // asksAboutItself is whether args, in firewallPackage, are exactly

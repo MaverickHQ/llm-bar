@@ -2,11 +2,29 @@
 
 Each version's entry is its release's notes: what it added, changed and fixed, its security changes, and its known problems. The newest comes first. Versions follow [semantic versioning](https://semver.org): llm-bar's version is its firmware's, and `llm-bar --version`, the release's archive and the bar's hello all say it.
 
-## Unreleased
+## 1.0.1 (2026-12-09)
+
+The newcomer's fixes: what a newcomer setting up 1.0.0 met on the way to the first board. **Fixed** is against 1.0.0.
+
+### Fixed
+
+- **A stop search by name offered nothing.** TfL now answers a name with stop pairs and stop clusters, which have no arrivals of their own, and the setup page dropped them. It now offers each of their stops, with its letter, which way it goes and its routes: each stop once, and at most 30, in TfL's order. A search by the 5-digit code on a stop's sign works as before.
+- **Run at login did nothing on a Homebrew install.** The station now has **Start serve now**, which runs `brew services start llm-bar`, and shows the command, with Copy, to run in Terminal instead. It says whether `serve` is running, and is done within 5 s of `serve` answering. That command is the only one the page runs: on a Homebrew install, when you press the button, with that install's own `brew` (the `bin/brew` above the `Cellar` that holds llm-bar, even when the prefix's own path has a `Cellar` folder), fixed arguments, no shell and a limit of 60 s. A run that exits 0 counts as started, even while a child of `brew` still holds its output open. After a minute with no link, First board names the command too.
+- **First board waited for a session, and didn't say so.** `serve` sends a board only in a session. Once the bar links, the station says: "Your bar is linked. Tap its screen to start a session: the first board follows."
+- **`llm-bar doctor` couldn't see Homebrew's service.** Today's Homebrew names its service file `sh.brew.llm-bar.plist`, and `doctor` looked only for `homebrew.mxcl.llm-bar.plist`. Either now counts, for Run at login and for the two-starters warning, and on a Homebrew install Run at login's fix is `brew services start llm-bar`.
+- **A Mac name the bar refuses had no way round on the setup page.** The bar takes a host of at most 64 bytes, so the Mac's local hostname can be at most 58, of letters, digits and hyphens. Pair now checks it before pairing starts, says what's wrong and where to change it (System Settings › General › Sharing › Local hostname), and offers a field for a host, a name or an IP address, for that pairing only. A loopback address is refused, in every form the bar reads as one: `127.1`, `0x7f.1` and `2130706433` are 127.0.0.1 to the bar, as `localhost` and `::1` are.
+- **A second confirm sent the pairing back to the start.** When confirm answered 409 because another confirm, from a second tab or a second click, had already paired the bar, the page went back to the start. It now goes on to the bar joining its Wi-Fi.
 
 ### Security
 
+- **`serve`'s log is readable by you alone.** Homebrew creates its service log, `$(brew --prefix)/var/log/llm-bar.log`, readable by every user of the Mac, and the log names your stops and your cards' lines, though never a key. Before its first line, `serve` makes a log file that its group or others have any permission on mode 0600. If it can't, it logs a warning naming the stream, and goes on.
 - Dependencies updated (Dependabot's #1 and #2): `golang.org/x/crypto` v0.59.0, the first tagged version with GO-2026-5932's fix, in place of 1.0.0's untagged commit; `cel-go` v0.33.4, `go-toml/v2` v2.4.3, `golang.org/x/sys` v0.50.0 and, for the tests, `golang.org/x/mod` v0.43.0; and `actions/setup-go` v7.1.0 in CI and the release, pinned by its commit. Their licences are unchanged.
+
+### Known problems
+
+- **A refused Wi-Fi join costs a minute.** On a Wi-Fi network with several access points on one channel, an access point sometimes drops the bar, or refuses its first join after a reset. The bar joins again at its next try, about a minute later, so the setup page's Pair and First board can wait that long. It's lcd349-kit's Wi-Fi code, unchanged in 1.0.1.
+- **The bar's storage isn't encrypted.** Whoever holds the bar can read its Wi-Fi passwords and its key. If it's lost, revoke it (`llm-bar devices revoke <name>`) and change those passwords.
+- **llm-bar isn't signed with an Apple Developer ID.** A copy downloaded with a browser is quarantined, and macOS refuses to open it. Homebrew and curl don't quarantine what they download, and the checksums and attestations vouch for the release.
 
 ## 1.0.0 (2026-12-03)
 

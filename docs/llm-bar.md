@@ -31,7 +31,7 @@ brew install maverickhq/tap/llm-bar
 llm-bar setup
 ```
 
-Then follow the page, `docs/setup.md`; its Run at login gives you `brew services start llm-bar` (§Run it at login). Update with `brew upgrade llm-bar`, then `brew services restart llm-bar`, then the bar's firmware from the page's Manage.
+Then follow the page, `docs/setup.md`; its Run at login runs `brew services start llm-bar` when you press Start serve now, or shows it, with Copy, to run yourself (§Run it at login). Update with `brew upgrade llm-bar`, then `brew services restart llm-bar`, then the bar's firmware from the page's Manage.
 
 **From a release's archive,** follow `docs/setup.md`: unpack it, run `bin/llm-bar setup`, and follow the page. This section is for a checkout.
 
@@ -53,7 +53,7 @@ The commands below are run from the repository's root as `build/llm-bar`. Build 
 
 **The share folder.** `llm-bar` looks for a share folder: `$LLMBAR_SHARE` if it's set (for tests), else `share/llm-bar` beside its own real path, as in the archive (`bin/../share/llm-bar`). It holds the app (`apps/travel-bar/llm-bar.toml`), its tested models beside it (`models.toml`, §Tested models and No AI) and the firmware (`firmware/`: `manifest.json` and the images it names). With one, `setup`, `serve`, `doctor` and `key` take its app unless `-c` names another, and `setup --firmware` defaults to its firmware. `check` still needs `-c`. A checkout's `build/llm-bar` has none, so `-c` is required, as below. `make dist` builds the archive, `dist/llm-bar-<version>-darwin-arm64.tar.gz`, with its sha256, and never uploads it.
 
-**The version.** `llm-bar --version` prints llm-bar's version, which is the firmware's: `device/CMakeLists.txt`'s `PROJECT_VER`, 1.0.0. The archive's name, the firmware's manifest and the bar's hello carry the same.
+**The version.** `llm-bar --version` prints llm-bar's version, which is the firmware's: `device/CMakeLists.txt`'s `PROJECT_VER`, 1.0.1. The archive's name, the firmware's manifest and the bar's hello carry the same.
 
 **The macOS firewall.** If it's on, allow the binary, or the pager's connections never arrive:
 
@@ -92,7 +92,7 @@ The bar is travel-bar's alone, with its own partition table, `device/partitions.
 
 ## Its files
 
-llm-bar changes nothing on the Mac outside these two directories, a recording's directory if you ask for one, and the launchd agent, `~/Library/LaunchAgents/dev.llm-bar.serve.plist`, if you turn run at login on in the setup page (§Run it at login).
+llm-bar changes nothing on the Mac outside these two directories, a recording's directory if you ask for one, and the launchd agent, `~/Library/LaunchAgents/dev.llm-bar.serve.plist`, if you turn run at login on in the setup page (§Run it at login). On a Homebrew install, the setup page's Start serve now runs `brew services start llm-bar`, and Homebrew writes its own service file. `serve` makes the file it logs to, such as Homebrew's `$(brew --prefix)/var/log/llm-bar.log`, mode 0600 (§Run it at login).
 
 **`~/.config/llm-bar/`** (mode 0700): what you keep.
 
@@ -405,6 +405,7 @@ build/llm-bar setup -c apps/travel-bar/llm-bar.toml
 
 **Your travel's parts:**
 1. **Your stops:** search by name, by the 5-digit code printed on the stop's sign under its name, or by a route. Each match shows its letter, which way it goes and its routes. Choose up to three, then the routes you take from each and your walk.
+   - **By name,** such as `Oxford Circus`: TfL's matches are mostly stop pairs and stop clusters, which have no arrivals of their own, so the page offers each of their stops too, with its letter, direction and routes. A stop is offered once, and a search offers at most 30, in TfL's order.
    - **By route,** such as `453`: that route's stops within 1 km of your home stop, nearest first. It needs a home stop, so before you have one it says "Search for your stop by name or code first".
    - **When nothing matches,** the page says where the code is: printed on the stop's sign, under its name.
    - **A stop pair** (the two stops on either side of a road, under one id) is refused when you save, with both of its stops, their letters, directions and codes, to choose from: a pair has no arrivals of its own (§The app and the profile).
@@ -433,6 +434,7 @@ build/llm-bar setup -c apps/travel-bar/llm-bar.toml
 - What a search answers goes into your profile when you add the stop, so it's checked first: a stop is offered only if its id has a stop id's shape, a route only if it has a route name's, and each name and direction is one line of at most 40 characters. A stop with no routes isn't offered. If TfL can't be reached, the page says so, rather than that no stop matches.
 - Its Stops station saves only with at least one stop, each with a route ticked. Until then its Save is off, and the page says what's missing.
 - It writes only your profile and its `.bak`, the secrets file, `devices.toml` and the launchd agent (`docs/setup.md` §What the page writes). It runs no `launchctl` command: Run at login shows the one to run.
+- It runs one command, and only on a Homebrew install: `brew services start llm-bar`, when you press Run at login's Start serve now. The `brew` is that install's own, `<prefix>/bin/brew` beside its `Cellar`, never one from `PATH`; it runs with no shell, no argument from the request, your profile or the bar, `HOMEBREW_NO_AUTO_UPDATE=1`, and a limit of 60 s. It refuses while a run is going, or when its own login agent is there too (§Run it at login).
 - A Wi-Fi password reaches only the bar, over USB, after both fingerprints are confirmed. It's never written to a file or a log.
 - It flashes only the firmware shipped with the binary, or `--firmware`'s build, with ESP Web Tools in Chrome or Edge.
 
@@ -455,10 +457,11 @@ build/llm-bar setup -c apps/travel-bar/llm-bar.toml
 | `GET /api/keys`; `POST /api/keys/set`, `/test`, `/remove` | Each key's state; set one (`{name, value}`), test it or remove it. Never a key's value back |
 | `GET /api/models`, `POST /api/models/test` | The tested models per provider, with their gates, prices and month's estimates; one content-free call to a model |
 | `GET /api/ports`, `POST /api/wifi/check` | The Mac's USB serial ports; the Wi-Fi names that nearly match one this Mac has saved |
-| `POST /api/pair`, `/confirm`, `/cancel`, `/join` | Pairing in two steps, and the join watch |
+| `POST /api/pair`, `/confirm`, `/cancel`, `/join` | Pairing in two steps, and the join watch. `POST /api/pair` takes an optional `host`, the host the bar dials for that pairing only, while this Mac's name is one the bar refuses (`GET /api/setup`'s `pair` facts say so, as `host_refused`). It answers 400, sending the bar nothing, for a host not in the bar's form or naming this Mac's loopback; and 409, with how to fix the name, when the name is refused and no host is given |
 | `GET /api/devices`, `POST /api/devices/revoke` | The paired bars; revoke one |
 | `GET /api/firmware`, `GET /firmware/…` | The shipped firmware's version and folder; its manifests and images, for ESP Web Tools |
 | `GET /api/login`, `POST /api/login` | Run at login: what it would write, write it or remove it, and the command to run. For a Homebrew install, `brew services start llm-bar`, and no file written |
+| `POST /api/login/brew` | On a Homebrew install, runs `brew services start llm-bar`, with an empty body, and answers `{ok, last}`: whether `brew` exited 0, and its last line of output when it didn't. 409, with why and nothing run, when Homebrew didn't install this `llm-bar`, its `brew` isn't there, the page's own login agent is there, or a run is already going |
 | `GET /api/streams` | The live output: setup's steps, `serve`'s log, the bar's USB log |
 
 ## Secrets and credentials
@@ -567,7 +570,8 @@ Pairing goes in two steps, so nothing secret reaches whatever answers on the USB
 
 - The name is the first free `bar-NN` unless you give `--name`.
 - Up to 4 networks, highest priority first: give `--wifi-ssid` once for each, and one password line each, in the same order. An empty line is an open network.
-- The pager dials the Mac's `<LocalHostName>.local` unless you give `--host`. An IP address always works, where `.local` names don't resolve.
+- The pager dials the Mac's `<LocalHostName>.local` unless you give `--host`. An IP address always works, where `.local` names don't resolve, but the pager loses the Mac if the address changes, until you pair it again.
+- The pager takes a host of at most 64 bytes, of letters, digits, `.`, `:` and `-`. So the Mac's local hostname can be at most 58 bytes, before `.local`'s 6, of letters, digits and hyphens. For a longer name, or one in another form, `provision` refuses before it sends anything: set a shorter one in System Settings → General → Sharing → Local hostname, or give `--host`. The setup page's Pair station checks the name before pairing starts, says which is wrong, and offers a field for a host instead (`docs/setup.md` §9. Pair).
 - If anything fails (no answer, PWR, 30 s passing, a refused key, an `n`), `provision` exits 1 and `devices.toml` is unchanged. With `--pair-again`, the device's entry is replaced, its new key in the old one's place, only once the new pairing completes; until then the old entry stays.
 - `provision` asks on the terminal (`/dev/tty`), because stdin holds the passwords. With no terminal it stops before sending anything. `--yes` skips only that question, for unattended tests such as the emulator's. Don't count on the BOOT hold to stand in for it: the Mac learns of the hold only from the pager's own `confirmed` message, which anything on the port can send. So with `--yes`, whatever answers on the port gets the Wi-Fi passwords and a `devices.toml` entry. Your `y`, after comparing the fingerprints, is the check.
 - A pager whose firmware is older than this llm-bar pairs in one step, and refuses the offer as invalid. `provision` then says to flash this firmware first (§Setup, *Build and flash the firmware*).
@@ -604,6 +608,7 @@ llm-bar serve -c <app.toml> [--profile <file>] [--record <dir> [--record-private
 Runs the app: its sources, processors, ops and router, the paired pagers over SSH on `0.0.0.0:2278` (`server.listen`), and the control socket. It runs until SIGINT or SIGTERM.
 
 - Without `-c`, it runs the share folder's travel-bar, as from Homebrew or a release's archive. Without `--profile`, it runs `~/.config/llm-bar/<the app's name>.toml` if it's there, and logs `llm-bar serve: profile <path>`; with no such file, it runs the app's example, and its log says to run `llm-bar setup` (§The app and the profile).
+- Before its first line, it makes its log private: when its standard output or standard error is a regular file that its group or others have any permission on, as Homebrew's service log is created, it makes that file mode 0600. A pipe or a terminal is left alone. If it can't, it logs one warning naming the stream, and goes on.
 
 - An app with a `[session]`, as travel-bar has, starts off, or in the session it saved if that hasn't ended: it polls nothing and runs no triage or brief until a session starts (§Sessions).
 - When a pager connects, it sends `setup` (the screens, the button map, the offline fetch, the credits, and the look: the theme and the backlight), then the time, then the current cards. The time goes again every 10 minutes.
@@ -673,8 +678,8 @@ Checks this Mac for llm-bar, and says how to fix each check that fails. The setu
 | Each key | `key:<name>` | The TfL key and each provider's key the ops use are set; a provider no op calls is unused, and passes. With `--live`, its service takes it |
 | Port 2278 | `port` | Free, or held by `llm-bar serve` |
 | The firewall | `firewall` | Off, or on and not blocking this `llm-bar`. The firewall can't say whether it was ever asked: a new `llm-bar` it hasn't seen is "not blocked" too, and macOS asks the first time `serve` listens |
-| Run at login | `login` | The setup page's launchd agent, `~/Library/LaunchAgents/dev.llm-bar.serve.plist`, runs this `llm-bar`, and `serve` answers. On a Homebrew install with no such agent, Homebrew's service file, `~/Library/LaunchAgents/homebrew.mxcl.llm-bar.plist` (`brew services start llm-bar`), counts the same way: it runs this `llm-bar`, through Homebrew's `opt` link, and `serve` answers. The setup page's Run at login station is done when this check passes |
-| Starters of serve | `starters` | Shown only when both the setup page's agent and Homebrew's service, `~/Library/LaunchAgents/homebrew.mxcl.llm-bar.plist`, are there: a warning that two things start `serve` at login, with how to remove either. It passes, and doesn't fail the report. Keep Homebrew's: `brew upgrade` removes the folder the page's agent names |
+| Run at login | `login` | The setup page's launchd agent, `~/Library/LaunchAgents/dev.llm-bar.serve.plist`, runs this `llm-bar`, and `serve` answers. On a Homebrew install with no such agent, Homebrew's service file (`brew services start llm-bar`) counts the same way: it runs this `llm-bar`, through Homebrew's `opt` link, and `serve` answers. That file is `~/Library/LaunchAgents/sh.brew.llm-bar.plist`, today's Homebrew's name, or `~/Library/LaunchAgents/homebrew.mxcl.llm-bar.plist`, an older Homebrew's; the first that's there counts. On a Homebrew install with neither, it fails, and its fix is `brew services start llm-bar`. The setup page's Run at login station is done when this check passes |
+| Starters of serve | `starters` | Shown only when both the setup page's agent and Homebrew's service, under either of its names, are there: a warning that two things start `serve` at login, with how to remove either. It passes, and doesn't fail the report. Keep Homebrew's: `brew upgrade` removes the folder the page's agent names |
 | llm-bar serve | `serve` | Its control socket answers |
 | Each paired bar | `bar:<name>` | It's linked to `serve` |
 | Each linked bar's firmware | `firmware:<name>` | It's the firmware shipped with this `llm-bar` |
@@ -801,7 +806,11 @@ brew services restart llm-bar    # after brew upgrade llm-bar
 brew services stop llm-bar       # until you start it again
 ```
 
-It runs `llm-bar serve` with the app Homebrew installed and your profile (§The app and the profile). The setup page's Run at login says the same for a Homebrew install, and writes no agent of its own: its agent would name the version's folder, which `brew upgrade` removes. Use one or the other, never both: `doctor` warns when both are there (§`doctor`).
+It runs `llm-bar serve` with the app Homebrew installed and your profile (§The app and the profile). Homebrew writes its service file to `~/Library/LaunchAgents/sh.brew.llm-bar.plist`; an older Homebrew named it `homebrew.mxcl.llm-bar.plist`, and `doctor` takes either.
+
+**Its log is private.** Homebrew creates `llm-bar.log` readable by every user of the Mac, in a folder they can all open. `serve` makes it mode 0600, readable and writable by you alone, each time it starts and before it writes a line, since the log names your stops and your cards' lines. It never holds a key. If `serve` can't change the mode, it logs a warning naming the stream, and runs on. `stat -f %Lp "$(brew --prefix)/var/log/llm-bar.log"` prints `600` once it has started.
+
+**The setup page's Run at login,** on a Homebrew install, shows `brew services start llm-bar` with Copy, and **Start serve now**, which runs it for you: that one command, with the `brew` of the Homebrew that installed this `llm-bar`, and nothing else (§The setup page, *Its safety*). It then says whether `serve` is running, and is done within 5 s of `serve` answering. It writes no agent of its own: its agent would name the version's folder, which `brew upgrade` removes. Use one or the other, never both: `doctor` warns when both are there (§`doctor`), and Start serve now refuses while the page's agent is there.
 
 **Without Homebrew,** `contrib/launchd/dev.llm-bar.serve.plist` is a launchd user agent that runs `build/llm-bar serve` with travel-bar and your profile at login, and restarts it if it fails.
 
@@ -902,7 +911,7 @@ llm-bar tells you something is worth a glance. It decides nothing that matters o
 - **The LLM can be wrong.** Triage may judge a notice that matters to you as not affecting you; that notice is logged, not shown. Guards stop invented numbers and times, and ceilings stop any text from raising a card above its source's limit, but they can't make a judgement right. For anything that matters, check TfL.
 - **Text is data.** A notice that says "ignore your instructions" changes nothing: triage and brief have no tools, outputs are bound to a schema, and only the router sets a tone. A card's buttons, badges, colours and icons come only from the packs' code, so no notice can put a button on the bar.
 - **Verbs act only inside llm-bar.** Dismiss, next, "I'm going" and the session's buttons (start, +15, Mute, End) change what the pager shows and whether the app runs, and nothing else. A touch sends them only from a labelled button, and End asks first.
-- **The setup page is a listener on the Mac** while `setup` runs, guarded as §The setup page says. It writes only your profile (after `check`), the secrets file, `devices.toml` and the launchd agent, and runs no `launchctl`.
+- **The setup page is a listener on the Mac** while `setup` runs, guarded as §The setup page says. It writes only your profile (after `check`), the secrets file, `devices.toml` and the launchd agent, and runs no `launchctl`. The one command it runs is `brew services start llm-bar`, on a Homebrew install, when you press Start serve now.
 - **When it can't reach the LLM,** it uses templates, and the board shows the template marker. When it can't reach a source, that source's cards are marked stale until they expire.
 
 ## Credits

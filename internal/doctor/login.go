@@ -20,12 +20,25 @@ func AgentPath(home string) string {
 	return filepath.Join(home, "Library", "LaunchAgents", LaunchdLabel+".plist")
 }
 
-// BrewServicePath is Homebrew's service file for llm-bar in home, as brew
-// services start writes it, beside the agent: the formula's service block
-// runs serve (phase 4's R8.4, design §Homebrew's service and the page's
-// agent).
-func BrewServicePath(home string) string {
-	return filepath.Join(home, "Library", "LaunchAgents", "homebrew.mxcl.llm-bar.plist")
+// BrewServicePaths are the places of Homebrew's service file for llm-bar in
+// home, as brew services start writes it, beside the agent: the formula's
+// service block runs serve (phase 4's R8.4, design §Homebrew's service and
+// the page's agent). Today's Homebrew names it sh.brew.llm-bar.plist, an
+// older one homebrew.mxcl.llm-bar.plist; in that order (phase 6's D79).
+func BrewServicePaths(home string) []string {
+	dir := filepath.Join(home, "Library", "LaunchAgents")
+	return []string{filepath.Join(dir, "sh.brew.llm-bar.plist"), filepath.Join(dir, "homebrew.mxcl.llm-bar.plist")}
+}
+
+// brewServiceFile is the first of BrewServicePaths(home) that's there, as a
+// file or a link to one; "" when neither is (D79).
+func brewServiceFile(home string) string {
+	for _, path := range BrewServicePaths(home) {
+		if isFile(path) {
+			return path
+		}
+	}
+	return ""
 }
 
 // checkStarters warns when two things start serve at login: the setup
@@ -34,8 +47,8 @@ func BrewServicePath(home string) string {
 // fix that says how to remove either. It reads whether the files are there,
 // nothing more, and runs no launchctl or brew (ADR 0023).
 func checkStarters(home string) (Check, bool) {
-	agent, brew := AgentPath(home), BrewServicePath(home)
-	if !isFile(agent) || !isFile(brew) {
+	agent, brew := AgentPath(home), brewServiceFile(home)
+	if !isFile(agent) || brew == "" {
 		return Check{}, false
 	}
 	shown := tilde(home, agent)
@@ -47,6 +60,15 @@ func checkStarters(home string) (Check, bool) {
 	return c, true
 }
 
+// Homebrewed is whether exe, an llm-bar's resolved path, is one Homebrew
+// installed: in llm-bar's versioned folder in Homebrew's Cellar, which brew
+// upgrade removes, so no agent may name it (phase 4's D74; brew --prefix
+// isn't run). The setup page asks it too, so the page and doctor agree
+// (phase 6's D79).
+func Homebrewed(exe string) bool {
+	return strings.Contains(exe, "/Cellar/llm-bar/")
+}
+
 // isFile is whether path is there, as a file or a link to one.
 func isFile(path string) bool {
 	info, err := os.Stat(path)
@@ -56,8 +78,9 @@ func isFile(path string) bool {
 // checkLogin checks that serve runs at login: the launchd agent in home
 // runs this llm-bar, exe, and is loaded, which doctor counts from serve
 // answering on its control socket (serving). With no agent, Homebrew's
-// service file counts instead (checkBrewService). It runs no launchctl (ADR
-// 0023), so it can't tell a serve started by hand from launchd's.
+// service file, by either name, counts instead (checkBrewService). It runs
+// no launchctl (ADR 0023), so it can't tell a serve started by hand from
+// launchd's.
 func checkLogin(home, exe string, serving bool) Check {
 	c := Check{ID: CheckLogin, Name: "Run at login"}
 	plist := AgentPath(home)
@@ -65,8 +88,12 @@ func checkLogin(home, exe string, serving bool) Check {
 	switchFix := "Switch to this llm-bar with Run at login on the setup page (llm-bar setup): it rewrites the agent to run this one, " +
 		"and gives the commands that reload it."
 	if _, err := os.Stat(plist); errors.Is(err, fs.ErrNotExist) {
-		if isFile(BrewServicePath(home)) {
-			return checkBrewService(c, home, exe, serving)
+		if brew := brewServiceFile(home); brew != "" {
+			return checkBrewService(c, home, brew, exe, serving)
+		}
+		if Homebrewed(exe) { // Homebrew's service runs it at login, not the page's agent (D79)
+			return fail(c, "off: Homebrew's service for llm-bar isn't there, and no launchd agent at "+shown,
+				"Run in Terminal: brew services start llm-bar. It starts serve now and at each login, from a path brew upgrade keeps.")
 		}
 		return fail(c, "off: no launchd agent at "+shown,
 			"Turn on Run at login on the setup page (llm-bar setup): it writes the agent, and gives the one command that loads it.")
@@ -91,13 +118,13 @@ func checkLogin(home, exe string, serving bool) Check {
 }
 
 // checkBrewService is checkLogin for a Homebrew install, whose service file
-// (brew services start) runs serve at login in place of the page's agent:
-// by the same rules, it runs this llm-bar, exe (through the formula's
-// opt_bin symlink), and is loaded, which serve answering shows. It reads
-// the file only, and runs no brew or launchctl (ADR 0023).
-func checkBrewService(c Check, home, exe string, serving bool) Check {
-	shown := tilde(home, BrewServicePath(home))
-	program, err := LaunchdProgram(BrewServicePath(home))
+// (brew services start), at path, runs serve at login in place of the
+// page's agent: by the same rules, it runs this llm-bar, exe (through the
+// formula's opt_bin symlink), and is loaded, which serve answering shows.
+// It reads the file only, and runs no brew or launchctl (ADR 0023).
+func checkBrewService(c Check, home, path, exe string, serving bool) Check {
+	shown := tilde(home, path)
+	program, err := LaunchdProgram(path)
 	switch {
 	case err != nil:
 		return fail(c, fmt.Sprintf("couldn't read which program Homebrew's service %s runs: %v", shown, err),

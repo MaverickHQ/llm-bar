@@ -50,6 +50,13 @@ const maxSpeed = float64(tickEvery / time.Millisecond)
 // runServe runs the app until it's interrupted: it exits 0 then, 1 if the
 // app won't load or serve can't start, and 2 on a usage error.
 func runServe(c *cli, args []string) int {
+	return runServeUntil(context.Background(), c, args)
+}
+
+// runServeUntil is runServe, which also stops, exiting 0, when done ends: a
+// test runs serve in process with it.
+func runServeUntil(done context.Context, c *cli, args []string) int {
+	privateStreams(c) // before serve's first line, a usage error's too (O-58)
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.SetOutput(c.stderr)
 	appPath := fs.String("c", "", "the app's TOML `file`; the share folder's travel-bar if not given and there is one")
@@ -97,7 +104,7 @@ func runServe(c *cli, args []string) int {
 		*profile = profileToRun(*appPath) // phase 4's D64
 	}
 	fmt.Fprintln(c.stderr, profileLine(*appPath, *profile))
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(done, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := serve(ctx, c, *appPath, *profile, clk, o); err != nil {
 		fmt.Fprintf(c.stderr, "llm-bar serve: %v\n", err)

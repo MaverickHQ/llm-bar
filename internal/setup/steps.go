@@ -128,13 +128,30 @@ func (s *Server) setupNow(ctx context.Context) (SetupAnswer, error) {
 }
 
 // stationFacts are what station id shows of its state beyond it, for the
-// page's preview (R1.5): Pair's offer, while the bar on USB has one; and
-// First board's linked bars, by name. nil for none: never a secret.
+// page's preview (R1.5): Pair's offer, while the bar on USB has one, why
+// the bar would refuse the Mac's name, if it would (phase 6's R4.1), and the
+// paired bars, by name, from devices.toml (phase 6's R5.1, D82: a confirm's
+// 409 after its bar paired goes on to joining); and First board's linked
+// bars, by name. nil for none: never a secret.
 func (s *Server) stationFacts(id string, n lineNow) map[string]any {
 	switch id {
 	case "pair":
+		facts := map[string]any{}
 		if s.pairSlot().offerOut() {
-			return map[string]any{"offer": true}
+			facts["offer"] = true
+		}
+		if _, refused := s.hostRefused(); refused != nil {
+			facts["host_refused"] = refused
+		}
+		if len(n.bars) > 0 {
+			names := make([]string, len(n.bars))
+			for i, d := range n.bars {
+				names[i] = d.Name
+			}
+			facts["bars"] = names
+		}
+		if len(facts) > 0 {
+			return facts
 		}
 	case "board":
 		return s.boardFacts(n)
@@ -199,6 +216,9 @@ func (s *Server) boardCause(n lineNow) (cause, detail string) {
 		return "join_not_seen", j.Detail
 	}
 	if !n.serving {
+		if homebrewed(executable()) { // Run at login's command on Homebrew (phase 6's R2.4, D78)
+			return "no_serve", "llm-bar serve isn't running, so nothing answers the bar when it calls. Run at login starts it: press Start serve now there, or run in Terminal: " + brewStart
+		}
 		return "no_serve", "llm-bar serve isn't running, so nothing answers the bar when it calls. Turn on Run at login, and run the command it gives in Terminal."
 	}
 	if c, ok := checkOf(n.report, doctor.CheckFirewall); ok && !c.OK {

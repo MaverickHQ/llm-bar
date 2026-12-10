@@ -136,7 +136,10 @@ func TestSetupLoginWritesTheAgent(t *testing.T) {
 	}
 	gone("after off")
 
-	// The page runs no command: its login and doctor files import no os/exec.
+	// The agent's path runs no command: the login and doctor files import no
+	// os/exec. The page's one launch, Homebrew's brew services start
+	// llm-bar on Start serve now, is login_brew.go's, where N8's rule holds
+	// it (phase 6's D78, ADR 0026).
 	for _, file := range []string{"login.go", "doctor.go"} {
 		f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ImportsOnly)
 		if err != nil {
@@ -144,7 +147,7 @@ func TestSetupLoginWritesTheAgent(t *testing.T) {
 		}
 		for _, imp := range f.Imports {
 			if imp.Path.Value == `"os/exec"` {
-				t.Errorf("internal/setup/%s imports os/exec; the page runs no command", file)
+				t.Errorf("internal/setup/%s imports os/exec; only login_brew.go runs a command", file)
 			}
 		}
 	}

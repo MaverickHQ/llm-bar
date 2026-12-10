@@ -18,6 +18,7 @@ import (
 
 	"github.com/MaverickHQ/llm-bar/core/config"
 	"github.com/MaverickHQ/llm-bar/internal/fixturesrv"
+	"github.com/MaverickHQ/llm-bar/internal/link/devsim"
 	"github.com/MaverickHQ/llm-bar/internal/setup"
 	"github.com/MaverickHQ/llm-bar/kit/protocol"
 )
@@ -269,6 +270,44 @@ type smokeRun struct {
 			saveBox
 		}
 	} `json:"home"`
+	// PairHost is the pairhost flow's (phase 6's R4.1, R4.4, R4.7): the Pair
+	// panel's text on a Mac whose name the bar refuses, whether it drew the
+	// host field, whether Start pairing was enabled before anything was
+	// typed in it, and, for each host typed, whether it was then, and
+	// whether the line about an address showed.
+	PairHost struct {
+		Text   string `json:"text"`
+		Field  bool   `json:"field"`
+		Before *bool  `json:"before"`
+		Typed  map[string]struct {
+			Start  bool `json:"start"`
+			IPLine bool `json:"ipLine"`
+		} `json:"typed"`
+	} `json:"pairhost"`
+	// ConfirmTwice is the confirmtwice flow's (phase 6's R5.1, D82): the other
+	// tab's confirm's status and result, the page's own confirm's status, the
+	// Pair panel's text after it, whether it drew Next, and how many join
+	// watches the page asked for.
+	ConfirmTwice struct {
+		Other struct {
+			Status int    `json:"status"`
+			Result string `json:"result"`
+		} `json:"other"`
+		Page  int    `json:"page"`
+		Text  string `json:"text"`
+		Next  bool   `json:"next"`
+		Joins int    `json:"joins"`
+	} `json:"confirmtwice"`
+	// StartServe is the startserve flow's (phase 6's R2.1, R2.10, D78): Run
+	// at login's panel before Start serve now was clicked, whether it drew
+	// the button, the panel after, and the status of each POST
+	// /api/login/brew the page sent.
+	StartServe struct {
+		Before string `json:"before"`
+		Drawn  bool   `json:"drawn"`
+		After  string `json:"after"`
+		Posts  []int  `json:"posts"`
+	} `json:"startserve"`
 }
 
 // A homeDraft is the first place of a draft the page sent to check.
@@ -306,8 +345,18 @@ func runFlow(t *testing.T, flow string) (smokeRun, setup.Config) {
 // runFlowOn is runFlow with TfL as fx, which a test may have scripted.
 func runFlowOn(t *testing.T, flow string, fx *fixturesrv.Server) (smokeRun, setup.Config) {
 	t.Helper()
+	return runFlowWith(t, flow, fx, nil)
+}
+
+// runFlowWith is runFlowOn with the page's setup changed by change, if
+// given, before it opens.
+func runFlowWith(t *testing.T, flow string, fx *fixturesrv.Server, change func(*setup.Config)) (smokeRun, setup.Config) {
+	t.Helper()
 	cfg := exampleConfig(t, fx, writeProfile(t, handWritten), "")
 	cfg.Preview = boardPreview(t)
+	if change != nil {
+		change(&cfg)
+	}
 	p := openPage(t, cfg)
 	cmd := exec.Command("node", "smoke.mjs")
 	cmd.Dir = "testdata"
@@ -702,5 +751,97 @@ func TestSetupIsQuick(t *testing.T) {
 		if took > c.within {
 			t.Errorf("GET %s took %v; want at most %v (N10)", c.path, took, c.within)
 		}
+	}
+}
+
+// TestPagePairHostField (phase 6's R4.1, R4.4, R4.7, D81; a guard on app.js,
+// beside steps.mjs's pairHostField and hostLooksAllowed): on a Mac whose name
+// the bar refuses, with a network typed at Wi-Fi and a bar on USB, the Pair
+// panel says why and draws the host field. Start pairing is disabled until
+// what's typed there looks allowed, and an address gets the line about it
+// changing.
+func TestPagePairHostField(t *testing.T) {
+	ports := t.TempDir()
+	if err := os.WriteFile(filepath.Join(ports, "cu.usbmodem1101"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	defer setup.SetBarPorts(filepath.Join(ports, "cu.usbmodem*"))()
+	got, _ := runFlowWith(t, "pairhost", startFixtures(t), func(cfg *setup.Config) {
+		cfg.LocalHostName = func() (string, error) { return name59, nil }
+	})
+	h := got.PairHost
+	if !strings.Contains(h.Text, "59 bytes") || !strings.Contains(h.Text, "System Settings › General › Sharing › Local hostname") {
+		t.Errorf("the Pair panel says %q; want why the bar refuses a name of 59 bytes, and where to change it", h.Text)
+	}
+	if !h.Field || h.Before == nil || *h.Before {
+		t.Fatalf("the host field drawn: %v; Start pairing enabled before a host was typed: %v; want the field, and Start pairing disabled", h.Field, h.Before)
+	}
+	want := map[string][2]bool{"192.168.1.20": {true, true}, "localhost": {false, false}, "mac-mini.local": {true, false}}
+	for host, w := range want {
+		if g := h.Typed[host]; g.Start != w[0] || g.IPLine != w[1] {
+			t.Errorf("with %s typed: Start pairing enabled %v, the address line shown %v; want %v and %v", host, g.Start, g.IPLine, w[0], w[1])
+		}
+	}
+}
+
+// TestPageConfirmTwice (phase 6's R5.1, D82, C37; a guard on app.js, beside
+// steps.mjs's afterConfirm): the page starts a pairing of devsim under the
+// name it offers, the example app's [surface] device, pager-01; another
+// tab's confirm pairs it, and the page's own confirm then gets 409. The page
+// reads the line again, finds pager-01 among the Pair station's bars,
+// and goes on to the bar joining, with Next, not back to the start; and it
+// starts no join watch of its own.
+func TestPageConfirmTwice(t *testing.T) {
+	pairHome(t)
+	bar := openBar(t, devsim.USBOptions{AutoBoot: true})
+	defer setup.SetBarPorts(bar.Port)()
+	got, _ := runFlowWith(t, "confirmtwice", startFixtures(t), func(cfg *setup.Config) {
+		cfg.LocalHostName = func() (string, error) { return "studio-mac", nil }
+	})
+	c := got.ConfirmTwice
+	if c.Other.Status != http.StatusOK || c.Other.Result != "ok" {
+		t.Fatalf("the other tab's confirm: %d %q; want 200 and ok", c.Other.Status, c.Other.Result)
+	}
+	if c.Page != http.StatusConflict {
+		t.Fatalf("the page's confirm, after the other tab's: %d; want 409", c.Page)
+	}
+	if !strings.Contains(c.Text, "pager-01 is paired") || !c.Next || strings.Contains(c.Text, "Start pairing") {
+		t.Errorf("after the 409, the Pair panel says %q, with Next %v; want pager-01 paired and joining, with Next, not the start", c.Text, c.Next)
+	}
+	if c.Joins != 0 {
+		t.Errorf("the page asked for %d join watches; want none: the other confirm's has the slot", c.Joins)
+	}
+}
+
+// TestPageStartServeNow (phase 6's R2.1, R2.10, D78; a guard on app.js,
+// beside steps.mjs's loginWait and brewStartText, added at the lane's
+// review): on a Homebrew install in a temp prefix, with serve not
+// answering, Run at login's panel shows brew services start llm-bar, says
+// serve isn't running yet, and draws Start serve now. A click posts
+// /api/login/brew once, which runs the page's runBrew (faked) once, and the
+// panel then says Homebrew's service started.
+func TestPageStartServeNow(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // no agent of another test's: it would make two starters, and a 409
+	prefix, _ := brewPrefix(t)
+	if err := os.MkdirAll(filepath.Join(prefix, "bin"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(prefix, "bin", "brew"), []byte(argsScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	f := fakeBrew(t, func(context.Context, string, []string) (int, []byte, error) { return 0, nil, nil })
+	got, _ := runFlowWith(t, "startserve", startFixtures(t), nil)
+	s := got.StartServe
+	if !s.Drawn || !strings.Contains(s.Before, "brew services start llm-bar") || !strings.Contains(s.Before, "serve isn’t running yet") {
+		t.Fatalf("Run at login on a Homebrew install, serve not answering, says %q, with Start serve now %v; want the command, serve not running yet, and the button", s.Before, s.Drawn)
+	}
+	if !slices.Equal(s.Posts, []int{http.StatusOK}) {
+		t.Errorf("the page's POST /api/login/brew answers: %v; want one, 200", s.Posts)
+	}
+	if n := len(f.seen()); n != 1 {
+		t.Errorf("runBrew was called %d times; want once", n)
+	}
+	if !strings.Contains(s.After, "Homebrew’s service started") {
+		t.Errorf("after Start serve now, Run at login says %q; want that Homebrew's service started", s.After)
 	}
 }

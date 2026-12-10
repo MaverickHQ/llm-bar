@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -98,6 +99,31 @@ func TestFirstBoard(t *testing.T) {
 		if st.Facts["progress"] != step.progress || st.State != step.state {
 			t.Errorf("with serve's devices %+v, First board: %+v; want progress %q, %s", step.devs, st, step.progress, step.state)
 		}
+	}
+}
+
+// TestBoardDoneWhenSent (S6-4; phase 6's R3.2, a guard: it holds already):
+// with bar-01 linked and no board sent, First board isn't done; on the
+// answer after serve's status reports the first board sent, it's done, with
+// no wait of its own, so the page's re-read (at most LINE_REREAD_MS, 4 s)
+// shows it within 5 s.
+func TestBoardDoneWhenSent(t *testing.T) {
+	cfg, home := newcomerConfig(t)
+	h := &stationHome{cfg: cfg, home: home, dir: filepath.Join(home, ".config", "llm-bar")}
+	h.pairedBars(t, "bar-01")
+	serve := startLiveServe(t)
+	h.cfg.Ctl = serve.path
+	macProbes(t, firewallOff, false)
+	p := openPage(t, h.cfg)
+
+	serve.set(ctl.DeviceStatus{Name: "bar-01", Connected: true, FW: "1.0.1"})
+	if st := board(t, p); st.State == setup.StationDone || st.Facts["progress"] != "linked" {
+		t.Fatalf("First board with bar-01 linked and no board sent: %+v; want linked, not done", st)
+	}
+	sent := time.Date(2026, 12, 8, 8, 0, 0, 0, time.UTC)
+	serve.set(ctl.DeviceStatus{Name: "bar-01", Connected: true, FW: "1.0.1", BoardSent: &sent})
+	if st := board(t, p); st.State != setup.StationDone {
+		t.Errorf("First board on the answer after serve sent bar-01 its first board: %+v; want done", st)
 	}
 }
 
@@ -198,5 +224,29 @@ func TestFirstBoardSaysWhy(t *testing.T) {
 				t.Errorf("First board after 61 s with nothing linked: %+v; want the cause %q, in words", st, tc.cause)
 			}
 		})
+	}
+}
+
+// TestNoServeCauseNamesBrewServices (S6-4; phase 6's R2.4, D78): on a
+// Homebrew install, with bar-01 paired, serve not answering and nothing
+// linked for a minute, First board's cause is no_serve, and its words name
+// Run at login's command there, brew services start llm-bar.
+func TestNoServeCauseNamesBrewServices(t *testing.T) {
+	cfg, home := newcomerConfig(t)
+	h := &stationHome{cfg: cfg, home: home, dir: filepath.Join(home, ".config", "llm-bar")}
+	h.pairedBars(t, "bar-01")
+	brewPrefix(t)
+	macProbes(t, firewallOff, false)
+	now := time.Date(2026, 12, 8, 8, 0, 0, 0, time.UTC)
+	defer setup.SetFirstBoardClock(func() time.Time { return now })()
+	p := openPage(t, h.cfg)
+
+	board(t, p) // the wait starts
+	now = now.Add(61 * time.Second)
+	st := board(t, p)
+	why, _ := st.Facts["why"].(map[string]any)
+	detail, _ := why["detail"].(string)
+	if why["cause"] != "no_serve" || !strings.Contains(detail, "brew services start llm-bar") {
+		t.Errorf("First board on a Homebrew install, serve not answering, after 61 s: %+v; want the cause no_serve, its words naming brew services start llm-bar", st)
 	}
 }

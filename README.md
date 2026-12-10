@@ -16,7 +16,7 @@
 
 ## Status
 
-**v1.0.0 is the first published version.** **llm-bar** is a kit for small LLM pagers on one board, the Waveshare ESP32-S3-Touch-LCD-3.49B: a 640×172 bar with two buttons and a touch screen. Its first app, **travel-bar**, is a London bus pager that says when to leave. It runs on a Mac with Apple silicon, which does the work, and the bar on your Wi-Fi, which shows it. Each version is built by CI from its tag, never on anyone's Mac: its release holds the host and the bar's firmware in one archive, with `SHA256SUMS`, a build attestation, the licences and libssh's source.
+**v1.0.1 is the current version; v1.0.0 was the first published.** **llm-bar** is a kit for small LLM pagers on one board, the Waveshare ESP32-S3-Touch-LCD-3.49B: a 640×172 bar with two buttons and a touch screen. Its first app, **travel-bar**, is a London bus pager that says when to leave. It runs on a Mac with Apple silicon, which does the work, and the bar on your Wi-Fi, which shows it. Each version is built by CI from its tag, never on anyone's Mac: its release holds the host and the bar's firmware in one archive, with `SHA256SUMS`, a build attestation, the licences and libssh's source.
 
 llm-bar is a personal tool first, published so that others can use it too. It isn't affiliated with or endorsed by Transport for London, Anthropic, Espressif or Waveshare: it says what it works with, not who made it.
 
@@ -140,14 +140,14 @@ llm-bar setup
 1. **This Mac:** llm-bar's folder, the Mac's key for the bar's link, and port 2278.
 2. **TfL key:** pasted once, tested, and never shown again.
 3. **AI:** one of travel-bar's tested models (today, Claude Opus 5.5), once you've read and accepted its provider's terms, or No AI.
-4. **Stops:** search by name, by the 5-digit code on the stop's sign, or, once you have a home stop, by a route's stops near it. A stop pair, the two stops on either side of a road, is refused with both of its stops to choose from, since only a single stop has arrivals.
+4. **Stops:** search by name, by the 5-digit code on the stop's sign, or, once you have a home stop, by a route's stops near it. A name search offers each stop in the stop pairs and clusters TfL matches, with its letter and which way it goes, so you pick the one on your side of the road. A stop pair itself is refused, with both of its stops to choose from, since only a single stop has arrivals.
 5. **Tube lines**, up to three.
 6. **Sessions and look:** a session's length, the theme and the brightness.
 7. **Flash** the bar over USB with the firmware that came with llm-bar. A first install erases the bar.
 8. **Wi-Fi:** the networks the bar may join. A password goes over USB to the bar, and nowhere else.
-9. **Pair:** the page and the bar show the same two fingerprints. Check them, hold BOOT on the bar for 1 s, then confirm on the page.
-10. **Run at login:** for a Homebrew install, the page gives you `brew services start llm-bar`. Its log is `$(brew --prefix)/var/log/llm-bar.log`.
-11. **First board:** the bar linked, with your routes on it.
+9. **Pair:** the page and the bar show the same two fingerprints. Check them, hold BOOT on the bar for 1 s, then confirm on the page. The bar dials your Mac by its local hostname, which can be at most 58 bytes: for a longer one, the page says how to set a shorter one, or takes a host for the bar, such as your Mac's IP address.
+10. **Run at login:** for a Homebrew install, **Start serve now** runs `brew services start llm-bar` for you, or run it yourself in Terminal; the page says when `serve` is running. Its log is `$(brew --prefix)/var/log/llm-bar.log`, which `serve` makes readable by you alone.
+11. **First board:** once the bar links, tap its screen to start a session, and your first board follows, with your routes on it.
 
 The page shows a preview of the bar at each station, and what it's doing as it does it. Each station also says how to do it in a terminal: [`docs/setup.md`](docs/setup.md) goes station by station. **Afterwards,** `llm-bar setup` opens on **Manage**: update the bar's firmware (an update keeps its pairing), change its Wi-Fi networks, your stops, lines and look, or revoke it. `llm-bar doctor` runs the same checks in a terminal, and says how to fix each one that fails.
 
@@ -168,7 +168,7 @@ Update the bar and the Mac together: `llm-bar doctor` says when a linked bar's f
 Each [release](https://github.com/MaverickHQ/llm-bar/releases) holds the archive `llm-bar-<version>-darwin-arm64.tar.gz`, with `SHA256SUMS`, `THIRD_PARTY.md` and libssh's source. To check one and run it from its folder:
 
 ```sh
-V=1.0.0; F=llm-bar-$V-darwin-arm64.tar.gz
+V=1.0.1; F=llm-bar-$V-darwin-arm64.tar.gz
 curl -fLO https://github.com/MaverickHQ/llm-bar/releases/download/v$V/$F
 curl -fLO https://github.com/MaverickHQ/llm-bar/releases/download/v$V/SHA256SUMS
 shasum -a 256 -c --ignore-missing SHA256SUMS

@@ -42,6 +42,9 @@ type setupLine struct {
 	page   *setupPage
 	bar    *devsim.Device
 	before map[string]bool
+	// profile is the profile's path, script the fake LLM's script for
+	// serve, and dir llm-bar's folder in HOME.
+	profile, script, dir string
 }
 
 // pageApp writes a copy of the rig's app beside it, listening on serve's
@@ -116,6 +119,55 @@ func (p *setupPage) setupStation(t *testing.T, station string, edit func(draft m
 // key the test makes and puts in its entry, as a bar's own would be.
 func runSetupLine(t *testing.T) *setupLine {
 	t.Helper()
+	line := startSetupLine(t, llmBar)
+	r, p, dir, profile := line.r, line.page, line.dir, line.profile
+	ok := func(what string, code int) {
+		t.Helper()
+		if code != http.StatusOK {
+			t.Fatalf("%s: %d; want 200", what, code)
+		}
+	}
+	// Run at login, with consent: the page writes the agent, and gives the command.
+	var login struct {
+		Written  bool     `json:"written"`
+		Commands []string `json:"commands"`
+	}
+	ok("POST /api/login", p.call(t, http.MethodPost, "/api/login", map[string]bool{"on": true, "consent": true}, &login))
+	if !login.Written || len(login.Commands) == 0 {
+		t.Fatalf("run at login: %+v; want the agent written and its command", login)
+	}
+
+	// In place of the command: serve, on the profile the page wrote.
+	r.serve(t, "--profile", profile, "--clock", noon, "--llm-script", line.script)
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.dev, err = ssh.NewSignerFromKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(r.dev.PublicKey())))
+	if err := devices.Replace(filepath.Join(dir, devices.File), devices.Device{Name: "bar-01", Key: key, PublicKey: r.dev.PublicKey(), Added: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	host, err := surface.HostKey(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.host = host.PublicKey()
+	line.bar = r.pager(t)
+	r.on(t)
+	return line
+}
+
+// startSetupLine runs the Setup line through the page's API up to Run at
+// login (R1.2), with bin as the llm-bar that runs setup, and extra after
+// setup's flags: This Mac; the TfL key; Claude Opus 5.5 with Anthropic's
+// terms; its key; a stop; two tube lines; the defaults; Wi-Fi, held by the
+// page until Pair; and pair, with BOOT on devsim.
+func startSetupLine(t *testing.T, bin string, extra ...string) *setupLine {
+	t.Helper()
 	needPairableName(t)
 	home, err := os.MkdirTemp("", "lb") // short: macOS's socket paths are at most 104 bytes
 	if err != nil {
@@ -148,9 +200,9 @@ func runSetupLine(t *testing.T) *setupLine {
 
 	dir := filepath.Join(home, ".config", "llm-bar")
 	profile := filepath.Join(dir, "travel-bar.toml")
-	p := r.startSetup(t, profile)
+	p := r.startSetupWith(t, bin, profile, extra...)
 	r.app = serveApp
-	line.page = p
+	line.page, line.profile, line.script, line.dir = p, profile, script, dir
 	ok := func(what string, code int) {
 		t.Helper()
 		if code != http.StatusOK {
@@ -205,37 +257,6 @@ func runSetupLine(t *testing.T) *setupLine {
 	if result.Result != "ok" {
 		t.Fatalf("the pairing: %q; want ok", result.Result)
 	}
-	// Run at login, with consent: the page writes the agent, and gives the command.
-	var login struct {
-		Written  bool     `json:"written"`
-		Commands []string `json:"commands"`
-	}
-	ok("POST /api/login", p.call(t, http.MethodPost, "/api/login", map[string]bool{"on": true, "consent": true}, &login))
-	if !login.Written || len(login.Commands) == 0 {
-		t.Fatalf("run at login: %+v; want the agent written and its command", login)
-	}
-
-	// In place of the command: serve, on the profile the page wrote.
-	r.serve(t, "--profile", profile, "--clock", noon, "--llm-script", script)
-	_, priv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	r.dev, err = ssh.NewSignerFromKey(priv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	key := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(r.dev.PublicKey())))
-	if err := devices.Replace(filepath.Join(dir, devices.File), devices.Device{Name: "bar-01", Key: key, PublicKey: r.dev.PublicKey(), Added: time.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	host, err := surface.HostKey(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	r.host = host.PublicKey()
-	line.bar = r.pager(t)
-	r.on(t)
 	return line
 }
 
@@ -328,6 +349,179 @@ func TestPageWritesOnlyItsFiles(t *testing.T) {
 				t.Errorf("%s holds a planted secret, %s (N7)", f, secret)
 			}
 		}
+	}
+}
+
+// brewArgsScript is a fake brew for a Homebrew-shaped install: it adds its
+// arguments, one a line, to brew-args in the folder above its own, and
+// exits 0. It starts nothing: the test starts serve, and writes the service
+// file, as brew services start would.
+const brewArgsScript = "#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$(dirname \"$0\")/../brew-args\"\n"
+
+// homebrewInstall lays out a Homebrew install of llm-bar 1.0.1 in a new
+// temp prefix, as brew does: the test's llm-bar in the versioned folder
+// Cellar/llm-bar/1.0.1/bin/ (a hard link, or a copy), opt/llm-bar a symlink
+// to that folder, and bin/brew, brewArgsScript. It gives the prefix, the
+// Cellar's llm-bar, and the opt_bin path Homebrew's service file names.
+func homebrewInstall(t *testing.T) (prefix, exe, optBin string) {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "lbbrew")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	if prefix, err = filepath.EvalSymlinks(dir); err != nil {
+		t.Fatal(err)
+	}
+	keg := filepath.Join(prefix, "Cellar", "llm-bar", "1.0.1")
+	exe = filepath.Join(keg, "bin", "llm-bar")
+	for _, d := range []string{filepath.Dir(exe), filepath.Join(prefix, "opt"), filepath.Join(prefix, "bin")} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Link(llmBar, exe); err != nil {
+		b, err := os.ReadFile(llmBar)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(exe, b, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(keg, filepath.Join(prefix, "opt", "llm-bar")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(prefix, "bin", "brew"), []byte(brewArgsScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return prefix, exe, filepath.Join(prefix, "opt", "llm-bar", "bin", "llm-bar")
+}
+
+// firmwareOf writes a release's firmware folder, as the archive's
+// share/llm-bar/firmware is, whose manifest says version, with three small
+// images, and gives the folder.
+func firmwareOf(t *testing.T, version string) string {
+	t.Helper()
+	dir := t.TempDir()
+	manifest := `{"name": "llm-bar", "version": "` + version + `", "builds": [{"chipFamily": "ESP32-S3", "parts": [` +
+		`{"path": "bootloader.bin", "offset": 0}, {"path": "partition-table.bin", "offset": 32768}, {"path": "llm-bar.bin", "offset": 65536}]}]}`
+	files := map[string]string{"manifest.json": manifest, "bootloader.bin": "bootloader image", "partition-table.bin": "partition table", "llm-bar.bin": "llm-bar app image"}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+// A lineStation is one station of GET /api/setup's answer.
+type lineStation struct {
+	ID    string         `json:"id"`
+	State string         `json:"state"`
+	Facts map[string]any `json:"facts"`
+}
+
+// stationsNow is GET /api/setup's stations, by id.
+func stationsNow(t *testing.T, p *setupPage) map[string]lineStation {
+	t.Helper()
+	var got struct {
+		Stations []lineStation `json:"stations"`
+	}
+	if code := p.call(t, http.MethodGet, "/api/setup", nil, &got); code != http.StatusOK {
+		t.Fatalf("GET /api/setup: %d", code)
+	}
+	out := map[string]lineStation{}
+	for _, s := range got.Stations {
+		out[s.ID] = s
+	}
+	return out
+}
+
+// TestSetupLineHomebrew (S6-6; phase 6's R2.3, R2.4, R2.6, R2.9): the Setup
+// line on a Homebrew-shaped install, llm-bar setup running from a temp
+// prefix's Cellar/llm-bar/1.0.1/bin/, through the page's API, up to Pair.
+// Run at login isn't done while serve is down. POST /api/login/brew runs the
+// prefix's bin/brew, a fake, once, with services start llm-bar. Once
+// Homebrew's service file, sh.brew.llm-bar.plist, is in HOME (as brew would
+// write it) and serve answers, Run at login is done within 5 s; and First
+// board then waits only for the link: every other station is done, and the
+// paired bar is waited for.
+func TestSetupLineHomebrew(t *testing.T) {
+	prefix, _, optBin := homebrewInstall(t)
+	// devsim's USB side says firmware 0.1.0 (the provisioning fixtures), so a
+	// release of 0.1.0 makes Flash done once it pairs.
+	line := startSetupLine(t, filepath.Join(prefix, "Cellar", "llm-bar", "1.0.1", "bin", "llm-bar"), "--firmware", firmwareOf(t, "0.1.0"))
+	r, p := line.r, line.page
+
+	if st := stationsNow(t, p)["login"]; st.State == "done" {
+		t.Fatalf("Run at login before serve runs: %+v; want it not done", st)
+	}
+	var brew struct {
+		OK   bool   `json:"ok"`
+		Last string `json:"last"`
+	}
+	if code := p.call(t, http.MethodPost, "/api/login/brew", map[string]any{}, &brew); code != http.StatusOK || !brew.OK {
+		t.Fatalf("POST /api/login/brew: %d %+v; want 200 and ok", code, brew)
+	}
+	args, err := os.ReadFile(filepath.Join(prefix, "brew-args"))
+	if err != nil || string(args) != "services\nstart\nllm-bar\n" {
+		t.Fatalf("the prefix's bin/brew ran with %q (%v); want once, with services start llm-bar", args, err)
+	}
+
+	// What brew services start does: Homebrew's service file, then serve.
+	writeAt(t, filepath.Join(r.home, "Library", "LaunchAgents", "sh.brew.llm-bar.plist"), `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>homebrew.mxcl.llm-bar</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>`+optBin+`</string>
+		<string>serve</string>
+	</array>
+</dict>
+</plist>
+`)
+	if st := stationsNow(t, p)["login"]; st.State == "done" {
+		t.Fatalf("Run at login with the service file and serve down: %+v; want it not done", st)
+	}
+	r.serve(t, "--profile", line.profile, "--clock", noon, "--llm-script", line.script)
+	answered := time.Now()
+	var now map[string]lineStation
+	for {
+		now = stationsNow(t, p)
+		if now["login"].State == "done" || time.Since(answered) > 5*time.Second {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if now["login"].State != "done" {
+		t.Fatalf("Run at login 5 s after serve answered, under Homebrew's service: %+v; want done", now["login"])
+	}
+	t.Logf("Run at login done %v after serve answered", time.Since(answered).Round(time.Millisecond))
+
+	for id, st := range now {
+		if id != "board" && id != "firewall" && st.State != "done" {
+			t.Errorf("%s: %+v; want done, so First board waits only for the link", id, st)
+		}
+	}
+	if b := now["board"]; b.State == "done" || b.Facts["progress"] != "waiting" {
+		t.Errorf("First board: %+v; want it waiting for the paired bar to link", b)
+	}
+	if fw, ok := now["firewall"]; ok {
+		t.Logf("this Mac's firewall check fails, so the line lists Firewall: %+v", fw)
+	}
+}
+
+// writeAt writes content to path, mode 0644, making its folders.
+func writeAt(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 

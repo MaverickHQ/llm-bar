@@ -63,8 +63,9 @@ func giveTools(cfg Config) {
 // holds the key (D34). Each match's details give its letter, towards and
 // routes; a match with neither a letter nor a towards, such as a stop area,
 // or with no routes (checkpoint 11.2's F7), isn't a stop the page can save,
-// and isn't offered. A q that TfL knows as a bus route gives the route's
-// stops near home instead (phase 4's D67, stops_route.go).
+// and isn't offered, but a stop pair's or cluster's stops are, from the same
+// details (phase 6's D77, offer). A q that TfL knows as a bus route gives
+// the route's stops near home instead (phase 4's D67, stops_route.go).
 func (s *Server) stops(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	if err := checkQuery(q); err != nil {
@@ -93,9 +94,9 @@ func (s *Server) stops(w http.ResponseWriter, r *http.Request) {
 	for i, m := range matches {
 		ids[i] = m.ID
 	}
-	details := map[string]stop{}
+	details := map[string]detail{}
 	if len(ids) > 0 {
-		var ds []stop
+		var ds []detail
 		// A failed details call is an error, not "no stop": without the details no stop has its routes.
 		if err := s.callTool(ctx, "tfl.stop_details", map[string]any{"ids": ids}, &ds); err != nil {
 			writeError(w, http.StatusBadGateway, errNoTfL)
@@ -105,8 +106,31 @@ func (s *Server) stops(w http.ResponseWriter, r *http.Request) {
 			details[d.ID] = d
 		}
 	}
-	out := []stop{}
-	for _, m := range matches {
+	answerStops(w, offer(matches, details))
+}
+
+// maxOffered is the most stops a search offers (phase 6's R1.4).
+const maxOffered = 30
+
+// A detail is a stop as the tfl pack's stop_details gives it, with, for a
+// stop pair or cluster, its stops (phase 6's D77).
+type detail struct {
+	stop
+	Stops []stop `json:"stops"`
+}
+
+// offer is the stops the search offers, from its matches, in TfL's order,
+// and their details: each match the page may offer, with its details'
+// letter, towards and routes; and after it, if it's a stop pair or cluster,
+// which isn't a stop, its stops the page may offer (phase 6's D77). Each is
+// cleaned (cleanStop). A stop is offered once: a match in its own place, and
+// a pair's stop only if no match offers it and no earlier pair did. At most
+// maxOffered are, the first in that order.
+func offer(matches []stop, details map[string]detail) []stop {
+	own := make([]stop, len(matches))
+	isOffered := make([]bool, len(matches))
+	matched := map[string]bool{} // the matches offered in their own place
+	for i, m := range matches {
 		if d, ok := details[m.ID]; ok {
 			m.Name = cmp.Or(d.Name, m.Name)
 			m.Letter = cmp.Or(d.Letter, m.Letter)
@@ -115,11 +139,31 @@ func (s *Server) stops(w http.ResponseWriter, r *http.Request) {
 				m.Routes = d.Routes
 			}
 		}
-		if clean, ok := cleanStop(m); offered(clean, ok) {
-			out = append(out, clean)
+		clean, ok := cleanStop(m)
+		own[i], isOffered[i] = clean, offered(clean, ok)
+		if isOffered[i] {
+			matched[clean.ID] = true
 		}
 	}
-	answerStops(w, out)
+	out := []stop{}
+	seen := map[string]bool{}
+	add := func(s stop) {
+		if len(out) < maxOffered && !seen[s.ID] {
+			seen[s.ID] = true
+			out = append(out, s)
+		}
+	}
+	for i, m := range matches {
+		if isOffered[i] {
+			add(own[i])
+		}
+		for _, c := range details[m.ID].Stops {
+			if clean, ok := cleanStop(c); offered(clean, ok) && !matched[clean.ID] {
+				add(clean)
+			}
+		}
+	}
+	return out
 }
 
 // noMatch is the hint of a search that offers no stop (phase 4's R14.4,
