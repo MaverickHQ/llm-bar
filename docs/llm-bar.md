@@ -53,7 +53,7 @@ The commands below are run from the repository's root as `build/llm-bar`. Build 
 
 **The share folder.** `llm-bar` looks for a share folder: `$LLMBAR_SHARE` if it's set (for tests), else `share/llm-bar` beside its own real path, as in the archive (`bin/../share/llm-bar`). It holds the app (`apps/travel-bar/llm-bar.toml`), its tested models beside it (`models.toml`, §Tested models and No AI) and the firmware (`firmware/`: `manifest.json` and the images it names). With one, `setup`, `serve`, `doctor` and `key` take its app unless `-c` names another, and `setup --firmware` defaults to its firmware. `check` still needs `-c`. A checkout's `build/llm-bar` has none, so `-c` is required, as below. `make dist` builds the archive, `dist/llm-bar-<version>-darwin-arm64.tar.gz`, with its sha256, and never uploads it.
 
-**The version.** `llm-bar --version` prints llm-bar's version, which is the firmware's: `device/CMakeLists.txt`'s `PROJECT_VER`, 1.0.1. The archive's name, the firmware's manifest and the bar's hello carry the same.
+**The version.** `llm-bar --version` prints llm-bar's version, which is the firmware's: `device/CMakeLists.txt`'s `PROJECT_VER`, 1.0.2. The archive's name, the firmware's manifest and the bar's hello carry the same.
 
 **The macOS firewall.** If it's on, allow the binary, or the pager's connections never arrive:
 

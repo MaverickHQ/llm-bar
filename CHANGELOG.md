@@ -2,6 +2,26 @@
 
 Each version's entry is its release's notes: what it added, changed and fixed, its security changes, and its known problems. The newest comes first. Versions follow [semantic versioning](https://semver.org): llm-bar's version is its firmware's, and `llm-bar --version`, the release's archive and the bar's hello all say it.
 
+## 1.0.2 (2026-12-11)
+
+Go's security fixes. Nothing you see changes, and the firmware is 1.0.1's but for its version.
+
+### Security
+
+- **Go 1.26.12**, in place of 1.26.11, for five advisories in Go's standard library. llm-bar's code reaches three of them: GO-2026-7049 (an `https://` proxy could be sent HTTPS requests meant for the target), GO-2026-7051 (a long, invalid hostname could use a lot of CPU) and GO-2026-7052 (`ReverseProxy` could use a lot of CPU on many trailers). It imports the packages of the other two, GO-2026-7037 and GO-2026-7039, but doesn't call them.
+- `golang.org/x/sys` v0.51.0 (Dependabot's #3). Its licence is unchanged.
+
+### Changed
+
+- **CI's firmware job** installs `libbsd-dev` from Ubuntu's archive, at the same exact version, when `snapshot.ubuntu.com` fails, and says so in a warning. The mirror answered with errors from 2026-12-10 into 2026-12-11, and the job failed.
+
+### Known problems
+
+- **GO-2026-7038** (`encoding/json`) is fixed only in Go 1.27.5. govulncheck finds no call to it from llm-bar's code.
+- **A refused Wi-Fi join costs a minute.** On a Wi-Fi network with several access points on one channel, an access point sometimes drops the bar, or refuses its first join after a reset. The bar joins again at its next try, about a minute later, so the setup page's Pair and First board can wait that long. It's lcd349-kit's Wi-Fi code, unchanged in 1.0.2.
+- **The bar's storage isn't encrypted.** Whoever holds the bar can read its Wi-Fi passwords and its key. If it's lost, revoke it (`llm-bar devices revoke <name>`) and change those passwords.
+- **llm-bar isn't signed with an Apple Developer ID.** A copy downloaded with a browser is quarantined, and macOS refuses to open it. Homebrew and curl don't quarantine what they download, and the checksums and attestations vouch for the release.
+
 ## 1.0.1 (2026-12-09)
 
 The newcomer's fixes: what a newcomer setting up 1.0.0 met on the way to the first board. **Fixed** is against 1.0.0.

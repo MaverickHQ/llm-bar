@@ -15,7 +15,9 @@ const publicModule = "github.com/MaverickHQ/llm-bar"
 
 // leastToolchain is the oldest Go the module may pin (phase 4's D72): the
 // first release with the standard library's fixes the public build needs.
-const leastToolchain = "go1.26.11"
+// 1.0.2 raised it to go1.26.12, for GO-2026-7049, GO-2026-7051 and
+// GO-2026-7052 in net/http, which llm-bar's code reaches.
+const leastToolchain = "go1.26.12"
 
 // TestGoModIsPublic (S4-1, R5.4, R15.2): go.mod names the public module
 // path, and pins a toolchain no older than leastToolchain. It reads go.mod

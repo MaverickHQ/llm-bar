@@ -34,8 +34,8 @@ llm-bar setup            # then Manage → The bar → Update, to match the bar'
 **From a release's archive,** downloaded with `curl` and checked as the README's §Without Homebrew says:
 
 ```sh
-tar -xzf llm-bar-1.0.1-darwin-arm64.tar.gz
-llm-bar-1.0.1-darwin-arm64/bin/llm-bar setup
+tar -xzf llm-bar-1.0.2-darwin-arm64.tar.gz
+llm-bar-1.0.2-darwin-arm64/bin/llm-bar setup
 ```
 
 Keep the folder where it is: run at login runs this `llm-bar` by its path, so move the folder first if you want it elsewhere. The commands below are written as `llm-bar`: put the folder's `bin` on your `PATH`, or give its path.
@@ -52,9 +52,9 @@ Either way, `setup` prints the page's address and opens it in your browser.
 | `share/llm-bar/firmware/` | The bar's firmware: `manifest.json` and the images it names |
 | `LICENSE`, `THIRD_PARTY.md`, `licenses/` | The licences |
 
-**The share folder.** `llm-bar` finds `share/llm-bar` beside its own real path, `bin/../share/llm-bar`, so a symlink to `bin/llm-bar` finds it too. With it, `setup`, `serve`, `doctor` and `key` take the app there unless `-c` names another, and `setup --firmware` defaults to the firmware there. `check` still needs `-c`: with the archive, `-c llm-bar-1.0.1-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml`; with Homebrew, `-c "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"`. `$LLMBAR_SHARE` names another share folder, for tests. In a checkout, `make build` makes no share folder: give `-c apps/travel-bar/llm-bar.toml`, and `--firmware device/build` to flash your own build.
+**The share folder.** `llm-bar` finds `share/llm-bar` beside its own real path, `bin/../share/llm-bar`, so a symlink to `bin/llm-bar` finds it too. With it, `setup`, `serve`, `doctor` and `key` take the app there unless `-c` names another, and `setup --firmware` defaults to the firmware there. `check` still needs `-c`: with the archive, `-c llm-bar-1.0.2-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml`; with Homebrew, `-c "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"`. `$LLMBAR_SHARE` names another share folder, for tests. In a checkout, `make build` makes no share folder: give `-c apps/travel-bar/llm-bar.toml`, and `--firmware device/build` to flash your own build.
 
-**llm-bar's version** is the firmware's: 1.0.1, in `llm-bar --version`, the archive's name, the firmware's manifest, and the bar's hello.
+**llm-bar's version** is the firmware's: 1.0.2, in `llm-bar --version`, the archive's name, the firmware's manifest, and the bar's hello.
 
 **It isn't signed with an Apple Developer ID.** Homebrew and `curl` don't mark what they download as quarantined, so macOS runs it. A copy downloaded with a browser is quarantined, and macOS's Gatekeeper refuses to open it: download with `curl` instead. The release's `SHA256SUMS` and build attestations are what vouch for it.
 
@@ -174,7 +174,7 @@ daily_usd = 1.00
 
 ```sh
 llm-bar key set claude               # [llm] anthropic_api_key in secrets.toml
-APP=llm-bar-1.0.1-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml   # with Homebrew: "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"
+APP=llm-bar-1.0.2-darwin-arm64/share/llm-bar/apps/travel-bar/llm-bar.toml   # with Homebrew: "$(brew --prefix)/share/llm-bar/apps/travel-bar/llm-bar.toml"
 llm-bar check -c "$APP" --live       # reads ~/.config/llm-bar/travel-bar.toml, the page's profile
 ```
 
@@ -215,7 +215,7 @@ Your session's default length and its warning, quiet hours and planned sessions;
 
 The bar needs travel-bar's firmware, the one that came with this `llm-bar`. The page flashes it with ESP Web Tools, over WebSerial, in Chrome or Edge:
 1. Plug the bar into the Mac with a data cable.
-2. Press **Install travel-bar 1.0.1**, and pick the bar's port in the browser's list: it shows as USB JTAG/serial debug unit.
+2. Press **Install travel-bar 1.0.2**, and pick the bar's port in the browser's list: it shows as USB JTAG/serial debug unit.
 
 **A first install erases the bar.** Everything on it goes, whatever it ran before; travel-bar starts clean, and the bar shows PAIR VIA USB. The page warns you first. To update a bar that's paired already, use Manage → The bar → Update instead, which asks whether to erase and recommends Keep: that keeps its pairing and Wi-Fi networks.
 
@@ -289,8 +289,8 @@ A new `llm-bar`, from an update or a rebuild, needs allowing again.
 **In the terminal:**
 
 ```sh
-sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add "$PWD/llm-bar-1.0.1-darwin-arm64/bin/llm-bar"
-sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$PWD/llm-bar-1.0.1-darwin-arm64/bin/llm-bar"
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --add "$PWD/llm-bar-1.0.2-darwin-arm64/bin/llm-bar"
+sudo /usr/libexec/ApplicationFirewall/socketfilterfw --unblockapp "$PWD/llm-bar-1.0.2-darwin-arm64/bin/llm-bar"
 llm-bar doctor
 ```
 

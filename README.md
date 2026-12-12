@@ -16,7 +16,7 @@
 
 ## Status
 
-**v1.0.1 is the current version; v1.0.0 was the first published.** **llm-bar** is a kit for small LLM pagers on one board, the Waveshare ESP32-S3-Touch-LCD-3.49B: a 640×172 bar with two buttons and a touch screen. Its first app, **travel-bar**, is a London bus pager that says when to leave. It runs on a Mac with Apple silicon, which does the work, and the bar on your Wi-Fi, which shows it. Each version is built by CI from its tag, never on anyone's Mac: its release holds the host and the bar's firmware in one archive, with `SHA256SUMS`, a build attestation, the licences and libssh's source.
+**v1.0.2 is the current version; v1.0.0 was the first published.** **llm-bar** is a kit for small LLM pagers on one board, the Waveshare ESP32-S3-Touch-LCD-3.49B: a 640×172 bar with two buttons and a touch screen. Its first app, **travel-bar**, is a London bus pager that says when to leave. It runs on a Mac with Apple silicon, which does the work, and the bar on your Wi-Fi, which shows it. Each version is built by CI from its tag, never on anyone's Mac: its release holds the host and the bar's firmware in one archive, with `SHA256SUMS`, a build attestation, the licences and libssh's source.
 
 llm-bar is a personal tool first, published so that others can use it too. It isn't affiliated with or endorsed by Transport for London, Anthropic, Espressif or Waveshare: it says what it works with, not who made it.
 
@@ -168,7 +168,7 @@ Update the bar and the Mac together: `llm-bar doctor` says when a linked bar's f
 Each [release](https://github.com/MaverickHQ/llm-bar/releases) holds the archive `llm-bar-<version>-darwin-arm64.tar.gz`, with `SHA256SUMS`, `THIRD_PARTY.md` and libssh's source. To check one and run it from its folder:
 
 ```sh
-V=1.0.1; F=llm-bar-$V-darwin-arm64.tar.gz
+V=1.0.2; F=llm-bar-$V-darwin-arm64.tar.gz
 curl -fLO https://github.com/MaverickHQ/llm-bar/releases/download/v$V/$F
 curl -fLO https://github.com/MaverickHQ/llm-bar/releases/download/v$V/SHA256SUMS
 shasum -a 256 -c --ignore-missing SHA256SUMS

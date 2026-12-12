@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/MaverickHQ/llm-bar/device"
 	"github.com/MaverickHQ/llm-bar/internal/setup"
 )
 
@@ -419,10 +420,11 @@ func TestFirmwareRefusesOtherBuilds(t *testing.T) {
 	})
 
 	t.Run("llm-bar's build", func(t *testing.T) {
-		for _, dir := range []string{buildDir(t, "llm-bar", "1.0.1", "esp32s3"), releaseDir(t, "1.0.1")} {
+		v := device.Version() // this llm-bar's version, PROJECT_VER
+		for _, dir := range []string{buildDir(t, "llm-bar", v, "esp32s3"), releaseDir(t, v)} {
 			p := openPage(t, setup.Config{Firmware: dir})
-			if a := p.apiFirmware(); a != (setup.FirmwareAnswer{Version: "1.0.1", From: dir, LLMBar: "1.0.1"}) {
-				t.Errorf("GET /api/firmware with %s: %+v; want version 1.0.1 from that folder, and no problem", dir, a)
+			if a := p.apiFirmware(); a != (setup.FirmwareAnswer{Version: v, From: dir, LLMBar: v}) {
+				t.Errorf("GET /api/firmware with %s: %+v; want version %s from that folder, and no problem", dir, a, v)
 			}
 		}
 	})
@@ -557,15 +559,16 @@ func TestFirstInstallErasesUpdateAsks(t *testing.T) {
 // can't say which it is: both give no manifest, and /api/firmware names why.
 func TestFirmwareTestBuildSaysSo(t *testing.T) {
 	t.Run("test hooks", func(t *testing.T) {
-		dir := buildDirConfig(t, "llm-bar", "1.0.1", "esp32s3", fmt.Sprintf(fixtureConfig, true, false))
+		v := device.Version() // this llm-bar's version, PROJECT_VER
+		dir := buildDirConfig(t, "llm-bar", v, "esp32s3", fmt.Sprintf(fixtureConfig, true, false))
 		p := openPage(t, setup.Config{Firmware: dir})
-		if a := p.apiFirmware(); a != (setup.FirmwareAnswer{Version: "1.0.1+test", From: dir, LLMBar: "1.0.1"}) {
-			t.Errorf("GET /api/firmware: %+v; want version 1.0.1+test, as the bar's fw says it", a)
+		if a := p.apiFirmware(); a != (setup.FirmwareAnswer{Version: v + "+test", From: dir, LLMBar: v}) {
+			t.Errorf("GET /api/firmware: %+v; want version %s+test, as the bar's fw says it", a, v)
 		}
 		var m manifest
 		resp := p.send(http.MethodGet, "/firmware/manifest.json", "", nil)
-		if err := json.Unmarshal([]byte(text(resp)), &m); err != nil || m.Version != "1.0.1+test" {
-			t.Errorf("GET /firmware/manifest.json: %s %q; want version 1.0.1+test", resp.Status, text(resp))
+		if err := json.Unmarshal([]byte(text(resp)), &m); err != nil || m.Version != v+"+test" {
+			t.Errorf("GET /firmware/manifest.json: %s %q; want version %s+test", resp.Status, text(resp), v)
 		}
 	})
 	for _, c := range []struct {

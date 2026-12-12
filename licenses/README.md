@@ -8,7 +8,7 @@ Each row's second column names, in backticks, the components the file is the tex
 
 | File | Components | Licence | Copied from |
 |---|---|---|---|
-| `go.txt` | `go` | BSD-3-Clause | Go 1.26.11's `LICENSE`: its runtime and standard library are linked into `llm-bar` |
+| `go.txt` | `go` | BSD-3-Clause | Go 1.26.12's `LICENSE`: its runtime and standard library are linked into `llm-bar` |
 | `cel.dev-cel-go.txt` | `cel.dev/cel-go` | Apache-2.0 | the module's `LICENSE`, v0.33.4 |
 | `cel.dev-expr.txt` | `cel.dev/expr` | Apache-2.0 | the module's `LICENSE`, v0.25.1 |
 | `github.com-anthropics-anthropic-sdk-go.txt` | `github.com/anthropics/anthropic-sdk-go` | MIT | the module's `LICENSE`, v1.84.0 |
@@ -38,7 +38,7 @@ Each row's second column names, in backticks, the components the file is the tex
 | `golang.org-x-crypto.txt` | `golang.org/x/crypto` | BSD-3-Clause | the module's `LICENSE`, v0.59.0 |
 | `golang.org-x-exp.txt` | `golang.org/x/exp` | BSD-3-Clause | the module's `LICENSE`, v0.0.0-20240823005443-9b4947da3948 |
 | `golang.org-x-sync.txt` | `golang.org/x/sync` | BSD-3-Clause | the module's `LICENSE`, v0.16.0 |
-| `golang.org-x-sys.txt` | `golang.org/x/sys` | BSD-3-Clause | the module's `LICENSE`, v0.50.0 |
+| `golang.org-x-sys.txt` | `golang.org/x/sys` | BSD-3-Clause | the module's `LICENSE`, v0.51.0 |
 | `google.golang.org-genproto-googleapis-api.txt` | `google.golang.org/genproto/googleapis/api` | Apache-2.0 | the module's `LICENSE`, v0.0.0-20240826202546-f6391c0de4c7 |
 | `google.golang.org-genproto-googleapis-rpc.txt` | `google.golang.org/genproto/googleapis/rpc` | Apache-2.0 | the module's `LICENSE`, v0.0.0-20240826202546-f6391c0de4c7 |
 | `google.golang.org-protobuf.txt` | `google.golang.org/protobuf` | BSD-3-Clause | the module's `LICENSE`, v1.36.10 |

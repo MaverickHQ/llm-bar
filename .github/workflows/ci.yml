@@ -91,11 +91,21 @@ jobs:
       # git refuses it ("dubious ownership"); ESP-IDF runs git in it.
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      # ESP-IDF's linux target needs libbsd on Linux.
+      # ESP-IDF's linux target needs libbsd on Linux. snapshot.ubuntu.com can
+      # fail for hours (500s from 2026-12-10 06:19 into 2026-12-11), so if
+      # it does, the same exact version comes from Ubuntu's archive, with a
+      # warning: apt checks the archive's signatures and refuses any other
+      # version, so the job fails rather than install a different one.
       - name: linux target prerequisites
         run: |
-          apt-get update --snapshot "$APT_SNAPSHOT"
-          apt-get install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" libbsd-dev=0.12.1-1build1.1
+          pin=libbsd-dev=0.12.1-1build1.1
+          if apt-get update --snapshot "$APT_SNAPSHOT" &&
+            apt-get install -y --no-install-recommends --snapshot "$APT_SNAPSHOT" "$pin"; then
+            exit 0
+          fi
+          echo "::warning::snapshot.ubuntu.com failed; installing $pin from Ubuntu's archive instead"
+          apt-get update
+          apt-get install -y --no-install-recommends "$pin"
       # ESP-IDF's environment first, in bash: then run.sh finds idf.py and
       # doesn't source export.sh under the image's sh. A hang (the linux target
       # can deadlock) must fail, not stall CI.

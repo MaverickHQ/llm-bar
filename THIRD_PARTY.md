@@ -26,12 +26,12 @@ Exact versions and hashes are in `go.sum`, each verified by `go get` against Go'
 
 | Module | Version | Licence | Used for |
 |---|---|---|---|
-| Go (`go`), its runtime and standard library | go1.26.11 (`go.mod`'s toolchain) | BSD-3-Clause | Linked into every Go binary |
+| Go (`go`), its runtime and standard library | go1.26.12 (`go.mod`'s toolchain) | BSD-3-Clause | Linked into every Go binary |
 | `cel.dev/cel-go` (the cel-go project, `github.com/cel-expr/cel-go`, formerly `github.com/google/cel-go`) | v0.33.4 | Apache-2.0 | The app's policy expressions (design D3) |
 | `github.com/anthropics/anthropic-sdk-go` | v1.84.0 | MIT | The Messages API adapter (`llm/client`) |
 | `github.com/pelletier/go-toml/v2` | v2.4.3 | MIT | Apps, profiles, secrets and the copied link's devices file |
 | `golang.org/x/crypto` | v0.59.0 | BSD-3-Clause | `x/crypto/ssh`: the SSH server the pagers dial (copied link) |
-| `golang.org/x/sys` | v0.50.0 | BSD-3-Clause | `x/sys/unix`: the serial port, for pairing over USB (copied link) |
+| `golang.org/x/sys` | v0.51.0 | BSD-3-Clause | `x/sys/unix`: the serial port, for pairing over USB (copied link) |
 | `github.com/creack/pty` | v1.1.24 | MIT | Tests only: a pseudo-terminal stands in for the pager's serial port |
 | `golang.org/x/mod` | v0.43.0 | BSD-3-Clause | Tests only: `x/mod/modfile` reads `go.mod` and `x/mod/zip` checks the module's zip (`internal/repocheck`) |
 

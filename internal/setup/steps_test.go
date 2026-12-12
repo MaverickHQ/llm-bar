@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
+	"github.com/MaverickHQ/llm-bar/device"
 	"github.com/MaverickHQ/llm-bar/internal/ctl"
 	"github.com/MaverickHQ/llm-bar/internal/doctor"
 	"github.com/MaverickHQ/llm-bar/internal/link/devices"
@@ -530,14 +531,15 @@ func TestSetupOffersTheAppsBarName(t *testing.T) {
 }
 
 // TestManageSaysLLMBarsVersion (S2-2; R10.1, R13.4): Manage's This Mac
-// shows llm-bar's version, phase 6's 1.0.1 (its R7.1), from GET
+// shows llm-bar's version, PROJECT_VER (1.0.1 in phase 6's R7.1), from GET
 // /api/firmware, with a firmware folder or without one.
 func TestManageSaysLLMBarsVersion(t *testing.T) {
 	cfg, _ := newcomerConfig(t)
-	for _, firmware := range []string{"", releaseDir(t, "1.0.1")} {
+	v := device.Version()
+	for _, firmware := range []string{"", releaseDir(t, v)} {
 		cfg.Firmware = firmware
-		if got := openPage(t, cfg).apiFirmware(); got.LLMBar != "1.0.1" {
-			t.Errorf("GET /api/firmware with firmware %q: llm-bar's version %q; want 1.0.1 (R13.4)", firmware, got.LLMBar)
+		if got := openPage(t, cfg).apiFirmware(); got.LLMBar != v {
+			t.Errorf("GET /api/firmware with firmware %q: llm-bar's version %q; want %s (R13.4)", firmware, got.LLMBar, v)
 		}
 	}
 }

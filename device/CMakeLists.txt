@@ -10,7 +10,7 @@ set(COMPONENTS main)
 # beside this file embeds it, for `llm-bar --version`, the archive and its manifest (phase 3's 1.3,
 # R13.4; 0.3.0 from phase 3, ADR 0014's decision 19; 1.0.0 from phase 4, its D72: a release
 # candidate's firmware is 1.0.0 too, and only its tag says rc). Keep this line's form: Go reads it.
-set(PROJECT_VER "1.0.1")
+set(PROJECT_VER "1.0.2")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # One component lock file per target, so board and emulator builds don't fight over it. The board's
 # is tracked, so a clone builds the same components (phase 4's D59); the emulator's is gitignored.
